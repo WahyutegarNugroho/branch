@@ -7,7 +7,13 @@ import { getPlatformByName } from '@/utils/platforms'
 import { LinkHeader } from './LinkHeader'
 import { LinkCarousel } from './LinkCarousel'
 import { LinkEmbed } from './LinkEmbed'
-import { ClippedShapeBorder } from './ClippedShapeBorder'
+import {
+  ClippedShapeBorder,
+  ClippedShapeInsetGlow,
+  ClippedShapeShadow,
+  type ClippedBevelVariant,
+  type ClippedShapeType,
+} from './ClippedShapeBorder'
 
 import type { Profile, Link } from '@/types'
 
@@ -40,7 +46,8 @@ interface ButtonClasses {
   wrapper: string
   baseBtn: string
   btnHover: string
-  wrapperFilter?: string
+  clippedShadowFilter?: string
+  clippedShadowHoverFilter?: string
 }
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -68,61 +75,77 @@ function buildButtonClasses(profile: Profile | undefined, _link: Link): ButtonCl
   if (profile?.button_shape === 'hexagon') paddingClass = 'py-4 px-10'
   if (profile?.button_shape === 'diamond') paddingClass = 'py-6 px-16'
 
+  const notClipped = !isClippedShape
+
   let baseBtnClass = cn(
-    'relative flex items-center justify-center w-full text-white font-semibold transition-all overflow-hidden',
+    'relative z-10 flex items-center justify-center w-full text-white font-semibold transition-all',
+    notClipped && 'overflow-hidden',
     isClippedShape && 'pointer-events-auto',
     resolvedShape,
     paddingClass,
   )
 
-  const notClipped = !isClippedShape
-
-  const styleConfigs: Record<string, { classes: string[]; clipped?: string }> = {
+  const styleConfigs: Record<string, { classes: string[]; clippedShadow?: string; clippedHoverShadow?: string }> = {
     fill: {
-      classes: ['bg-white/10 hover:bg-white/20', notClipped ? 'border border-white/10 hover:border-white/20' : ''],
+      classes: ['bg-white/10 hover:bg-white/20', notClipped ? 'border border-white/10 hover:border-white/20' : 'border-0'],
     },
     outline: {
-      classes: [notClipped ? 'bg-transparent border border-white/20 hover:border-white/40' : 'bg-transparent hover:bg-white/5'],
+      classes: [notClipped ? 'bg-transparent border border-white/20 hover:border-white/40' : 'bg-transparent border-0 hover:bg-white/5'],
     },
     soft: {
-      classes: ['bg-white/5 hover:bg-white/10 backdrop-blur-md', notClipped ? 'border border-white/10 hover:border-white/20 shadow-sm' : ''],
-      clipped: 'svg-shadow',
+      classes: ['bg-white/5 hover:bg-white/10', notClipped ? 'backdrop-blur-md border border-white/10 hover:border-white/20 shadow-sm' : 'border-0'],
     },
     shadow: {
-      classes: ['bg-white/10 hover:bg-white/20', notClipped ? 'border border-white/15 shadow-[0_8px_30px_rgba(0,0,0,0.3)] hover:shadow-[0_0_25px_rgba(255,255,255,0.15)]' : ''],
-      clipped: 'svg-shadow',
+      classes: ['bg-white/10 hover:bg-white/20', notClipped ? 'border border-white/15 shadow-[0_8px_30px_rgba(0,0,0,0.3)] hover:shadow-[0_0_25px_rgba(255,255,255,0.15)]' : 'border-0'],
+      clippedShadow: 'drop-shadow(0 8px 30px rgba(0,0,0,0.3))',
+      clippedHoverShadow: 'drop-shadow(0 0 25px rgba(255,255,255,0.15))',
     },
     neumorphism: {
-      classes: [notClipped ? 'bg-white/10 shadow-[inset_2px_2px_5px_rgba(255,255,255,0.2),inset_-3px_-3px_7px_rgba(0,0,0,0.5),3px_3px_6px_rgba(0,0,0,0.4)] hover:shadow-[inset_1px_1px_3px_rgba(255,255,255,0.2),inset_-2px_-2px_5px_rgba(0,0,0,0.5),1px_1px_3px_rgba(0,0,0,0.4)] border border-transparent' : 'bg-white/10 border border-transparent'],
-      clipped: 'svg-neumorphism',
+      classes: [
+        notClipped
+          ? 'bg-white/10 shadow-[inset_2px_2px_5px_rgba(255,255,255,0.2),inset_-3px_-3px_7px_rgba(0,0,0,0.5),3px_3px_6px_rgba(0,0,0,0.4)] hover:shadow-[inset_1px_1px_3px_rgba(255,255,255,0.2),inset_-2px_-2px_5px_rgba(0,0,0,0.5),1px_1px_3px_rgba(0,0,0,0.4)] border border-transparent'
+          : 'bg-white/10 hover:bg-white/15 border-0',
+      ],
+      clippedShadow: 'drop-shadow(3px 3px 6px rgba(0,0,0,0.4))',
+      clippedHoverShadow: 'drop-shadow(1px 1px 3px rgba(0,0,0,0.4))',
     },
     glassmorphism: {
-      classes: ['bg-white/5 backdrop-blur-2xl hover:bg-white/10', notClipped ? 'border-t border-l border-white/20 border-r border-b border-white/5 shadow-[0_4px_30px_rgba(0,0,0,0.1)]' : ''],
-      clipped: 'svg-glassmorphism',
+      classes: ['bg-white/5 hover:bg-white/10', notClipped ? 'backdrop-blur-2xl border-t border-l border-white/20 border-r border-b border-white/5 shadow-[0_4px_30px_rgba(0,0,0,0.1)]' : 'border-0'],
     },
     neon: {
-      classes: [notClipped ? 'bg-transparent hover:bg-white/5 shadow-[inset_0_0_10px_currentColor] border-2 border-[currentColor] shadow-[0_0_10px_currentColor,inset_0_0_10px_currentColor] hover:shadow-[0_0_20px_currentColor,inset_0_0_20px_currentColor]' : 'bg-transparent hover:bg-white/5'],
+      classes: [notClipped ? 'bg-transparent hover:bg-white/5 shadow-[inset_0_0_10px_currentColor] border-2 border-[currentColor] shadow-[0_0_10px_currentColor,inset_0_0_10px_currentColor] hover:shadow-[0_0_20px_currentColor,inset_0_0_20px_currentColor]' : 'bg-transparent border-0 hover:bg-white/5'],
     },
     brutalism: {
-      classes: ['bg-zinc-900 transition-all', notClipped ? 'border-2 border-white/80 shadow-[4px_4px_0px_rgba(255,255,255,0.8)] hover:translate-y-[2px] hover:translate-x-[2px] hover:shadow-[2px_2px_0px_rgba(255,255,255,0.8)]' : ''],
-      clipped: 'svg-brutalism',
+      classes: ['bg-zinc-900 transition-all', notClipped ? 'border-2 border-white/80 shadow-[4px_4px_0px_rgba(255,255,255,0.8)] hover:translate-y-[2px] hover:translate-x-[2px] hover:shadow-[2px_2px_0px_rgba(255,255,255,0.8)]' : 'border-0 hover:translate-y-[2px] hover:translate-x-[2px]'],
     },
     claymorphism: {
-      classes: [notClipped ? 'bg-white/10 shadow-[inset_-4px_-4px_10px_rgba(0,0,0,0.5),inset_4px_4px_10px_rgba(255,255,255,0.3),8px_8px_16px_rgba(0,0,0,0.4)] border border-transparent rounded-3xl' : 'bg-white/10 border border-transparent'],
-      clipped: 'svg-claymorphism',
+      classes: [
+        notClipped
+          ? 'bg-white/10 shadow-[inset_-4px_-4px_10px_rgba(0,0,0,0.5),inset_4px_4px_10px_rgba(255,255,255,0.3),8px_8px_16px_rgba(0,0,0,0.4)] border border-transparent rounded-3xl'
+          : 'bg-white/10 hover:bg-white/15 border-0',
+      ],
+      clippedShadow: 'drop-shadow(8px 8px 16px rgba(0,0,0,0.4))',
     },
   }
 
   const config = styleConfigs[styleVal]
-  let wrapperFilter: string | undefined
+  let clippedShadowFilter: string | undefined
+  let clippedShadowHoverFilter: string | undefined
   if (config) {
     baseBtnClass = cn(baseBtnClass, ...config.classes)
-    if (config.clipped && !notClipped) {
-      wrapperFilter = `url(#${config.clipped})`
+    if (config.clippedShadow && !notClipped) {
+      clippedShadowFilter = config.clippedShadow
+      clippedShadowHoverFilter = config.clippedHoverShadow
     }
   }
 
-  return { wrapper: wrapperClass, baseBtn: baseBtnClass, btnHover: btnHoverClass, wrapperFilter }
+  return {
+    wrapper: wrapperClass,
+    baseBtn: baseBtnClass,
+    btnHover: btnHoverClass,
+    clippedShadowFilter,
+    clippedShadowHoverFilter,
+  }
 }
 
 export function LinkButton({ link, profileId, profile, isPreview = false }: { link: Link, profileId: string, profile?: Profile, isPreview?: boolean }) {
@@ -157,7 +180,13 @@ export function LinkButton({ link, profileId, profile, isPreview = false }: { li
     return <LinkEmbed url={link.url} />
   }
 
-  const { wrapper, baseBtn, btnHover, wrapperFilter } = buildButtonClasses(profile, link)
+  const {
+    wrapper,
+    baseBtn,
+    btnHover,
+    clippedShadowFilter,
+    clippedShadowHoverFilter,
+  } = buildButtonClasses(profile, link)
 
   const buttonStyle: CSSWithCustomVars = {}
   if (link.bg_color) {
@@ -169,10 +198,15 @@ export function LinkButton({ link, profileId, profile, isPreview = false }: { li
 
   const textClr = link.text_color || profile?.text_color || '#ffffff'
   buttonStyle.color = textClr
+
+  const isClippedButton = ['cut-corners', 'hexagon', 'diamond'].includes(profile?.button_shape || '')
+  let customClippedBorderColor: string | undefined
   if (link.text_color) {
-    buttonStyle.borderColor = `${link.text_color}33`
+    if (isClippedButton) customClippedBorderColor = `${link.text_color}33`
+    else buttonStyle.borderColor = `${link.text_color}33`
   } else if (profile?.text_color) {
-    buttonStyle.borderColor = `${profile.text_color}33`
+    if (isClippedButton) customClippedBorderColor = `${profile.text_color}33`
+    else buttonStyle.borderColor = `${profile.text_color}33`
   }
 
   const matchedPlatform = getPlatformByName(link.title)
@@ -206,18 +240,15 @@ export function LinkButton({ link, profileId, profile, isPreview = false }: { li
   const isNeon = profile?.button_style === 'neon'
   const clippedShape = (['cut-corners', 'hexagon', 'diamond'].includes(profile?.button_shape || '')
     ? profile?.button_shape
-    : null) as 'cut-corners' | 'hexagon' | 'diamond' | null
+    : null) as ClippedShapeType | null
   const isClippedShape = Boolean(clippedShape)
-  if (isNeon && isClippedShape) {
-    buttonStyle.filter = `url(#svg-neon)`
-    buttonStyle['--neon-glow-color'] = finalIconColor
-  }
 
   let spotlightClass = ''
   const wrapperStyle: CSSWithCustomVars = {}
-  if (wrapperFilter) {
-    wrapperStyle.filter = wrapperFilter
-  }
+  const effectiveClippedShadowFilter =
+    isNeon && isClippedShape ? `drop-shadow(0 0 12px ${textClr})` : clippedShadowFilter
+  const effectiveClippedShadowHoverFilter =
+    isNeon && isClippedShape ? `drop-shadow(0 0 22px ${textClr})` : clippedShadowHoverFilter
   if (link.is_spotlight) {
     const spotClr = link.spotlight_color || '#ffffff'
     const rgb = hexToRgb(spotClr)
@@ -245,25 +276,34 @@ export function LinkButton({ link, profileId, profile, isPreview = false }: { li
       : 'justify-between w-full'
 
   const btnStyleVal = profile?.button_style || 'soft'
-  const customBorder = buttonStyle.borderColor
   let clippedStrokeColor: string | null = null
+  let clippedStrokeColorEnd: string | undefined
   let clippedStrokeWidth = 1
+  const clippedBevel: ClippedBevelVariant | undefined =
+    btnStyleVal === 'neumorphism' || btnStyleVal === 'claymorphism' ? btnStyleVal : undefined
+
+  const isBrutalism = btnStyleVal === 'brutalism'
 
   if (clippedShape) {
-    if (btnStyleVal === 'brutalism') {
-      clippedStrokeColor = 'rgba(255, 255, 255, 0.8)'
+    if (isBrutalism) {
+      clippedStrokeColor = customClippedBorderColor || 'rgba(255, 255, 255, 0.8)'
       clippedStrokeWidth = 2
     } else if (btnStyleVal === 'neon') {
-      clippedStrokeColor = textClr
+      clippedStrokeColor = customClippedBorderColor || textClr
       clippedStrokeWidth = 2
+    } else if (btnStyleVal === 'neumorphism' || btnStyleVal === 'claymorphism') {
+      clippedStrokeColor = customClippedBorderColor || 'rgba(255, 255, 255, 0.16)'
     } else if (btnStyleVal === 'outline') {
-      clippedStrokeColor = customBorder || 'rgba(255, 255, 255, 0.25)'
+      clippedStrokeColor = customClippedBorderColor || 'rgba(255, 255, 255, 0.25)'
     } else if (btnStyleVal === 'glassmorphism') {
-      clippedStrokeColor = customBorder || 'rgba(255, 255, 255, 0.2)'
+      clippedStrokeColor = customClippedBorderColor || 'rgba(255, 255, 255, 0.2)'
+      if (!customClippedBorderColor) {
+        clippedStrokeColorEnd = 'rgba(255, 255, 255, 0.05)'
+      }
     } else if (btnStyleVal === 'shadow') {
-      clippedStrokeColor = customBorder || 'rgba(255, 255, 255, 0.15)'
+      clippedStrokeColor = customClippedBorderColor || 'rgba(255, 255, 255, 0.15)'
     } else if (btnStyleVal === 'fill' || btnStyleVal === 'soft') {
-      clippedStrokeColor = customBorder || 'rgba(255, 255, 255, 0.12)'
+      clippedStrokeColor = customClippedBorderColor || 'rgba(255, 255, 255, 0.12)'
     }
   }
 
@@ -276,11 +316,16 @@ export function LinkButton({ link, profileId, profile, isPreview = false }: { li
       style={buttonStyle}
       className={cn(finalBtnClass, btnLayoutClass)}
     >
+      {clippedShape && isNeon && (
+        <ClippedShapeInsetGlow shape={clippedShape} color={textClr} />
+      )}
       {clippedShape && clippedStrokeColor && (
         <ClippedShapeBorder
           shape={clippedShape}
           strokeColor={clippedStrokeColor}
+          strokeColorEnd={clippedStrokeColorEnd}
           strokeWidth={clippedStrokeWidth}
+          bevel={clippedBevel}
           className="transition-opacity group-hover:opacity-100 opacity-90"
         />
       )}
@@ -323,5 +368,18 @@ export function LinkButton({ link, profileId, profile, isPreview = false }: { li
     ? (children: React.ReactNode) => <div className="w-full relative block" style={spotlightFilter}>{children}</div>
     : (children: React.ReactNode) => <>{children}</>
 
-  return spotlightWrap(<div className={wrapper} style={wrapperStyle}>{linkEl}</div>)
+  return spotlightWrap(
+    <div className={wrapper} style={wrapperStyle}>
+      {clippedShape && (effectiveClippedShadowFilter || isBrutalism) && (
+        <ClippedShapeShadow
+          shape={clippedShape}
+          filter={effectiveClippedShadowFilter}
+          hoverFilter={effectiveClippedShadowHoverFilter}
+          casterColor={isNeon ? textClr : undefined}
+          solidOffset={isBrutalism ? { x: 4, y: 4, color: 'rgba(255, 255, 255, 0.8)' } : undefined}
+        />
+      )}
+      {linkEl}
+    </div>
+  )
 }

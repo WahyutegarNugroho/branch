@@ -205,8 +205,17 @@
   .font-pixel {
     font-family: var(--font-pixel), monospace !important;
   }
+  .font-space {
+    font-family: var(--font-space), sans-serif !important;
+  }
   .font-oswald {
     font-family: var(--font-oswald), sans-serif !important;
+  }
+  .font-righteous {
+    font-family: var(--font-righteous), sans-serif !important;
+  }
+  .font-dancing {
+    font-family: var(--font-dancing), cursive !important;
   }
   .no-scrollbar {
     scrollbar-width: none;

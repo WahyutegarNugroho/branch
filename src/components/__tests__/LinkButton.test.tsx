@@ -112,4 +112,129 @@ describe('LinkButton', () => {
       expect(borderOverlay).not.toBeNull()
     }
   )
+
+  it.each(['cut-corners', 'hexagon', 'diamond'] as const)(
+    'renders neumorphism bevel overlay without rectangular border or svg filter for %s shape',
+    (shape) => {
+      render(
+        <LinkButton
+          link={baseLink}
+          profileId="profile-1"
+          profile={{ ...baseProfile, button_shape: shape, button_style: 'neumorphism' }}
+        />
+      )
+      const borderOverlay = document.querySelector(
+        `[data-shape-border="${shape}"][data-shape-bevel="neumorphism"]`
+      )
+      expect(borderOverlay).not.toBeNull()
+
+      const anchor = document.querySelector('a')
+      expect(anchor).not.toBeNull()
+      expect(anchor?.className).toContain('border-0')
+      expect(anchor?.style.borderColor).toBe('')
+
+      const wrapper = anchor?.closest('div[style]') as HTMLElement | null
+      expect(wrapper?.style.filter ?? '').not.toContain('svg-neumorphism')
+    }
+  )
+
+  it.each(['cut-corners', 'hexagon', 'diamond'] as const)(
+    'renders exterior polygon shadow layer without shadowing foreground text for %s shadow style',
+    (shape) => {
+      render(
+        <LinkButton
+          link={baseLink}
+          profileId="profile-1"
+          profile={{ ...baseProfile, button_shape: shape, button_style: 'shadow' }}
+        />
+      )
+      const shadowOverlay = document.querySelector(`[data-shape-shadow="${shape}"]`) as HTMLElement | null
+      expect(shadowOverlay).not.toBeNull()
+      expect(shadowOverlay?.style.clipPath).toContain('evenodd')
+
+      const borderOverlay = document.querySelector(`[data-shape-border="${shape}"]`)
+      expect(borderOverlay).not.toBeNull()
+
+      const anchor = document.querySelector('a')
+      expect(anchor?.className).toContain('border-0')
+      const wrapper = anchor?.parentElement as HTMLElement | null
+      expect(wrapper?.style.filter ?? '').toBe('')
+    }
+  )
+
+  it.each(['cut-corners', 'hexagon', 'diamond'] as const)(
+    'renders frosted glass without dark shadow, backdrop-blur leak, or overflow-hidden artifact for %s',
+    (shape) => {
+      render(
+        <LinkButton
+          link={baseLink}
+          profileId="profile-1"
+          profile={{ ...baseProfile, button_shape: shape, button_style: 'glassmorphism' }}
+        />
+      )
+      expect(document.querySelector(`[data-shape-shadow="${shape}"]`)).toBeNull()
+      expect(document.querySelector(`[data-shape-border="${shape}"]`)).not.toBeNull()
+
+      const anchor = document.querySelector('a')
+      expect(anchor?.className).toContain('border-0')
+      expect(anchor?.className).not.toContain('backdrop-blur-2xl')
+      expect(anchor?.className).not.toContain('overflow-hidden')
+    }
+  )
+
+  it('keeps backdrop-blur-2xl for non-clipped frosted glass shapes', () => {
+    render(
+      <LinkButton
+        link={baseLink}
+        profileId="profile-1"
+        profile={{ ...baseProfile, button_shape: 'rounded-full', button_style: 'glassmorphism' }}
+      />
+    )
+    const anchor = document.querySelector('a')
+    expect(anchor?.className).toContain('backdrop-blur-2xl')
+  })
+
+  it.each(['cut-corners', 'hexagon', 'diamond'] as const)(
+    'renders neon outer and inset perimeter glow without glowing icon or text for %s',
+    (shape) => {
+      render(
+        <LinkButton
+          link={baseLink}
+          profileId="profile-1"
+          profile={{ ...baseProfile, button_shape: shape, button_style: 'neon' }}
+        />
+      )
+      expect(document.querySelector(`[data-shape-shadow="${shape}"]`)).not.toBeNull()
+      const insetGlow = document.querySelector(`[data-shape-inset-glow="${shape}"]`)
+      expect(insetGlow).not.toBeNull()
+      expect(insetGlow?.className).toContain('inset-[2px]')
+      expect(document.querySelector(`[data-shape-border="${shape}"]`)).not.toBeNull()
+
+      const anchor = document.querySelector('a')
+      expect(anchor?.className).toContain('border-0')
+      const wrapper = anchor?.parentElement as HTMLElement | null
+      expect(wrapper?.style.filter ?? '').toBe('')
+    }
+  )
+
+  it.each(['cut-corners', 'hexagon', 'diamond'] as const)(
+    'renders brutalism hard solid-offset shadow without dark bg-black seam for %s',
+    (shape) => {
+      render(
+        <LinkButton
+          link={baseLink}
+          profileId="profile-1"
+          profile={{ ...baseProfile, button_shape: shape, button_style: 'brutalism' }}
+        />
+      )
+      const solidShadow = document.querySelector(
+        `[data-shape-shadow="${shape}"][data-shape-shadow-mode="solid-offset"]`
+      )
+      expect(solidShadow).not.toBeNull()
+      expect(document.querySelector(`[data-shape-border="${shape}"]`)).not.toBeNull()
+
+      const anchor = document.querySelector('a')
+      expect(anchor?.className).toContain('border-0')
+    }
+  )
 })
