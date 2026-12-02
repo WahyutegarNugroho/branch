@@ -7,6 +7,7 @@ import { getPlatformByName } from '@/utils/platforms'
 import { LinkHeader } from './LinkHeader'
 import { LinkCarousel } from './LinkCarousel'
 import { LinkEmbed } from './LinkEmbed'
+import { ClippedShapeBorder } from './ClippedShapeBorder'
 
 import type { Profile, Link } from '@/types'
 
@@ -39,6 +40,7 @@ interface ButtonClasses {
   wrapper: string
   baseBtn: string
   btnHover: string
+  wrapperFilter?: string
 }
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -56,7 +58,7 @@ function buildButtonClasses(profile: Profile | undefined, _link: Link): ButtonCl
   const wrapperHoverClass = ['shine', 'glitch'].includes(hoverEffect) ? '' : baseHover
   const btnHoverClass = ['shine', 'glitch'].includes(hoverEffect) ? baseHover : ''
 
-  let wrapperClass = cn(
+  const wrapperClass = cn(
     'group w-full relative block transition-all',
     isClippedShape && 'pointer-events-none',
     wrapperHoverClass
@@ -67,7 +69,7 @@ function buildButtonClasses(profile: Profile | undefined, _link: Link): ButtonCl
   if (profile?.button_shape === 'diamond') paddingClass = 'py-6 px-16'
 
   let baseBtnClass = cn(
-    'flex items-center justify-center w-full text-white font-semibold transition-all overflow-hidden',
+    'relative flex items-center justify-center w-full text-white font-semibold transition-all overflow-hidden',
     isClippedShape && 'pointer-events-auto',
     resolvedShape,
     paddingClass,
@@ -78,11 +80,9 @@ function buildButtonClasses(profile: Profile | undefined, _link: Link): ButtonCl
   const styleConfigs: Record<string, { classes: string[]; clipped?: string }> = {
     fill: {
       classes: ['bg-white/10 hover:bg-white/20', notClipped ? 'border border-white/10 hover:border-white/20' : ''],
-      clipped: 'svg-outline',
     },
     outline: {
-      classes: [notClipped ? 'bg-transparent border border-white/20 hover:border-white/40' : 'bg-[rgba(255,255,255,0.01)] hover:bg-white/5'],
-      clipped: 'svg-outline',
+      classes: [notClipped ? 'bg-transparent border border-white/20 hover:border-white/40' : 'bg-transparent hover:bg-white/5'],
     },
     soft: {
       classes: ['bg-white/5 hover:bg-white/10 backdrop-blur-md', notClipped ? 'border border-white/10 hover:border-white/20 shadow-sm' : ''],
@@ -101,7 +101,7 @@ function buildButtonClasses(profile: Profile | undefined, _link: Link): ButtonCl
       clipped: 'svg-glassmorphism',
     },
     neon: {
-      classes: [notClipped ? 'bg-transparent hover:bg-white/5 shadow-[inset_0_0_10px_currentColor] border-2 border-[currentColor] shadow-[0_0_10px_currentColor,inset_0_0_10px_currentColor] hover:shadow-[0_0_20px_currentColor,inset_0_0_20px_currentColor]' : 'bg-[rgba(255,255,255,0.01)] hover:bg-white/5'],
+      classes: [notClipped ? 'bg-transparent hover:bg-white/5 shadow-[inset_0_0_10px_currentColor] border-2 border-[currentColor] shadow-[0_0_10px_currentColor,inset_0_0_10px_currentColor] hover:shadow-[0_0_20px_currentColor,inset_0_0_20px_currentColor]' : 'bg-transparent hover:bg-white/5'],
     },
     brutalism: {
       classes: ['bg-zinc-900 transition-all', notClipped ? 'border-2 border-white/80 shadow-[4px_4px_0px_rgba(255,255,255,0.8)] hover:translate-y-[2px] hover:translate-x-[2px] hover:shadow-[2px_2px_0px_rgba(255,255,255,0.8)]' : ''],
@@ -114,14 +114,15 @@ function buildButtonClasses(profile: Profile | undefined, _link: Link): ButtonCl
   }
 
   const config = styleConfigs[styleVal]
+  let wrapperFilter: string | undefined
   if (config) {
     baseBtnClass = cn(baseBtnClass, ...config.classes)
     if (config.clipped && !notClipped) {
-      wrapperClass = cn(wrapperClass, `[filter:url(#${config.clipped})]`)
+      wrapperFilter = `url(#${config.clipped})`
     }
   }
 
-  return { wrapper: wrapperClass, baseBtn: baseBtnClass, btnHover: btnHoverClass }
+  return { wrapper: wrapperClass, baseBtn: baseBtnClass, btnHover: btnHoverClass, wrapperFilter }
 }
 
 export function LinkButton({ link, profileId, profile, isPreview = false }: { link: Link, profileId: string, profile?: Profile, isPreview?: boolean }) {
@@ -156,7 +157,7 @@ export function LinkButton({ link, profileId, profile, isPreview = false }: { li
     return <LinkEmbed url={link.url} />
   }
 
-  const { wrapper, baseBtn, btnHover } = buildButtonClasses(profile, link)
+  const { wrapper, baseBtn, btnHover, wrapperFilter } = buildButtonClasses(profile, link)
 
   const buttonStyle: CSSWithCustomVars = {}
   if (link.bg_color) {
@@ -203,7 +204,10 @@ export function LinkButton({ link, profileId, profile, isPreview = false }: { li
   const isRightNear = pos === 'right_near'
 
   const isNeon = profile?.button_style === 'neon'
-  const isClippedShape = ['cut-corners', 'hexagon', 'diamond'].includes(profile?.button_shape || '')
+  const clippedShape = (['cut-corners', 'hexagon', 'diamond'].includes(profile?.button_shape || '')
+    ? profile?.button_shape
+    : null) as 'cut-corners' | 'hexagon' | 'diamond' | null
+  const isClippedShape = Boolean(clippedShape)
   if (isNeon && isClippedShape) {
     buttonStyle.filter = `url(#svg-neon)`
     buttonStyle['--neon-glow-color'] = finalIconColor
@@ -211,6 +215,9 @@ export function LinkButton({ link, profileId, profile, isPreview = false }: { li
 
   let spotlightClass = ''
   const wrapperStyle: CSSWithCustomVars = {}
+  if (wrapperFilter) {
+    wrapperStyle.filter = wrapperFilter
+  }
   if (link.is_spotlight) {
     const spotClr = link.spotlight_color || '#ffffff'
     const rgb = hexToRgb(spotClr)
@@ -237,6 +244,29 @@ export function LinkButton({ link, profileId, profile, isPreview = false }: { li
       ? 'justify-center gap-2.5 w-full'
       : 'justify-between w-full'
 
+  const btnStyleVal = profile?.button_style || 'soft'
+  const customBorder = buttonStyle.borderColor
+  let clippedStrokeColor: string | null = null
+  let clippedStrokeWidth = 1
+
+  if (clippedShape) {
+    if (btnStyleVal === 'brutalism') {
+      clippedStrokeColor = 'rgba(255, 255, 255, 0.8)'
+      clippedStrokeWidth = 2
+    } else if (btnStyleVal === 'neon') {
+      clippedStrokeColor = textClr
+      clippedStrokeWidth = 2
+    } else if (btnStyleVal === 'outline') {
+      clippedStrokeColor = customBorder || 'rgba(255, 255, 255, 0.25)'
+    } else if (btnStyleVal === 'glassmorphism') {
+      clippedStrokeColor = customBorder || 'rgba(255, 255, 255, 0.2)'
+    } else if (btnStyleVal === 'shadow') {
+      clippedStrokeColor = customBorder || 'rgba(255, 255, 255, 0.15)'
+    } else if (btnStyleVal === 'fill' || btnStyleVal === 'soft') {
+      clippedStrokeColor = customBorder || 'rgba(255, 255, 255, 0.12)'
+    }
+  }
+
   const linkEl = (
     <a
       href={link.url}
@@ -246,6 +276,14 @@ export function LinkButton({ link, profileId, profile, isPreview = false }: { li
       style={buttonStyle}
       className={cn(finalBtnClass, btnLayoutClass)}
     >
+      {clippedShape && clippedStrokeColor && (
+        <ClippedShapeBorder
+          shape={clippedShape}
+          strokeColor={clippedStrokeColor}
+          strokeWidth={clippedStrokeWidth}
+          className="transition-opacity group-hover:opacity-100 opacity-90"
+        />
+      )}
       {hasGraphic && (
         <div className="absolute inset-0 opacity-0 group-hover:opacity-10 transition-opacity"
           style={{ backgroundColor: matchedPlatform?.color || '#ffffff' }}

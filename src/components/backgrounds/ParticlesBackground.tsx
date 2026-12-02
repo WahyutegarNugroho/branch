@@ -2,9 +2,20 @@
 
 import React, { useEffect, useRef } from 'react'
 import type { AnimationConfig } from '@/types'
+import { usePrefersReducedMotion } from '@/lib/use-reduced-motion'
 
-export default function ParticlesBackground({ config = {} }: { config?: AnimationConfig | null }) {
+export default function ParticlesBackground({
+  config = {},
+  paused = false,
+  ignoreReducedMotion = false,
+}: {
+  config?: AnimationConfig | null
+  paused?: boolean
+  ignoreReducedMotion?: boolean
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const prefersReducedMotion = usePrefersReducedMotion()
+  const isStatic = paused || (!ignoreReducedMotion && prefersReducedMotion)
 
   const density = typeof config?.density === 'number' ? config.density : 10000
   const linkDistance = typeof config?.linkDistance === 'number' ? config.linkDistance : 120
@@ -37,20 +48,21 @@ export default function ParticlesBackground({ config = {} }: { config?: Animatio
       })
     }
 
-    let animationFrameId: number
+    let animationFrameId = 0
 
-    function draw() {
+    function drawFrame() {
       if (!ctx || !canvas) return
       ctx.clearRect(0, 0, width, height)
 
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i]
 
-        p.x += p.vx
-        p.y += p.vy
-
-        if (p.x < 0 || p.x > width) p.vx = -p.vx
-        if (p.y < 0 || p.y > height) p.vy = -p.vy
+        if (!isStatic) {
+          p.x += p.vx
+          p.y += p.vy
+          if (p.x < 0 || p.x > width) p.vx = -p.vx
+          if (p.y < 0 || p.y > height) p.vy = -p.vy
+        }
 
         ctx.beginPath()
         ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2)
@@ -73,8 +85,13 @@ export default function ParticlesBackground({ config = {} }: { config?: Animatio
           }
         }
       }
+    }
 
-      animationFrameId = requestAnimationFrame(draw)
+    function draw() {
+      drawFrame()
+      if (!isStatic) {
+        animationFrameId = requestAnimationFrame(draw)
+      }
     }
 
     draw()
@@ -88,6 +105,7 @@ export default function ParticlesBackground({ config = {} }: { config?: Animatio
         canvas.width = w * dpr
         canvas.height = h * dpr
         ctx.scale(dpr, dpr)
+        if (isStatic) drawFrame()
       }
     })
     resizeObserver.observe(canvas)
@@ -96,7 +114,7 @@ export default function ParticlesBackground({ config = {} }: { config?: Animatio
       resizeObserver.disconnect()
       cancelAnimationFrame(animationFrameId)
     }
-  }, [density, linkDistance, speed])
+  }, [density, linkDistance, speed, isStatic])
 
   return (
     <div className="absolute inset-0 pointer-events-none z-0 opacity-40 mix-blend-screen">

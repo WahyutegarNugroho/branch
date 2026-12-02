@@ -2,9 +2,20 @@
 
 import React, { useEffect, useRef } from 'react'
 import type { AnimationConfig } from '@/types'
+import { usePrefersReducedMotion } from '@/lib/use-reduced-motion'
 
-export default function StarsBackground({ config = {} }: { config?: AnimationConfig | null }) {
+export default function StarsBackground({
+  config = {},
+  paused = false,
+  ignoreReducedMotion = false,
+}: {
+  config?: AnimationConfig | null
+  paused?: boolean
+  ignoreReducedMotion?: boolean
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const prefersReducedMotion = usePrefersReducedMotion()
+  const isStatic = paused || (!ignoreReducedMotion && prefersReducedMotion)
 
   const numStars = typeof config?.starCount === 'number' ? config.starCount : 200
   const speed = typeof config?.speed === 'number' ? config.speed : 1
@@ -37,29 +48,36 @@ export default function StarsBackground({ config = {} }: { config?: AnimationCon
       })
     }
 
-    let animationFrameId: number
+    let animationFrameId = 0
 
-    function draw() {
+    function drawFrame() {
       if (!ctx || !canvas) return
       ctx.clearRect(0, 0, width, height)
 
       stars.forEach(star => {
         ctx.beginPath()
         ctx.arc(star.x, star.y, star.r, 0, Math.PI * 2)
-        ctx.fillStyle = `rgba(255, 255, 255, ${Math.abs(Math.sin(star.alpha))})`
+        ctx.fillStyle = `rgba(255, 255, 255, ${isStatic ? 0.65 : Math.abs(Math.sin(star.alpha))})`
         ctx.fill()
 
-        star.x += star.dx
-        star.y += star.dy
-        star.alpha += star.deltaAlpha
+        if (!isStatic) {
+          star.x += star.dx
+          star.y += star.dy
+          star.alpha += star.deltaAlpha
 
-        if (star.x < 0) star.x = width
-        if (star.x > width) star.x = 0
-        if (star.y < 0) star.y = height
-        if (star.y > height) star.y = 0
+          if (star.x < 0) star.x = width
+          if (star.x > width) star.x = 0
+          if (star.y < 0) star.y = height
+          if (star.y > height) star.y = 0
+        }
       })
+    }
 
-      animationFrameId = requestAnimationFrame(draw)
+    function draw() {
+      drawFrame()
+      if (!isStatic) {
+        animationFrameId = requestAnimationFrame(draw)
+      }
     }
 
     draw()
@@ -73,6 +91,7 @@ export default function StarsBackground({ config = {} }: { config?: AnimationCon
         canvas.width = w * dpr
         canvas.height = h * dpr
         ctx.scale(dpr, dpr)
+        if (isStatic) drawFrame()
       }
     })
     resizeObserver.observe(canvas)
@@ -81,7 +100,7 @@ export default function StarsBackground({ config = {} }: { config?: AnimationCon
       resizeObserver.disconnect()
       cancelAnimationFrame(animationFrameId)
     }
-  }, [numStars, speed])
+  }, [numStars, speed, isStatic])
 
   return (
     <div className="absolute inset-0 pointer-events-none z-0 opacity-80">

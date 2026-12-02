@@ -2,9 +2,20 @@
 
 import React, { useEffect, useRef } from 'react'
 import type { AnimationConfig } from '@/types'
+import { usePrefersReducedMotion } from '@/lib/use-reduced-motion'
 
-export default function MatrixBackground({ config = {} }: { config?: AnimationConfig | null }) {
+export default function MatrixBackground({
+  config = {},
+  paused = false,
+  ignoreReducedMotion = false,
+}: {
+  config?: AnimationConfig | null
+  paused?: boolean
+  ignoreReducedMotion?: boolean
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const prefersReducedMotion = usePrefersReducedMotion()
+  const isStatic = paused || (!ignoreReducedMotion && prefersReducedMotion)
 
   const matrixColor = config?.color || '#0F0'
   const fontSize = typeof config?.fontSize === 'number' ? config.fontSize : 14
@@ -29,10 +40,32 @@ export default function MatrixBackground({ config = {} }: { config?: AnimationCo
     const drops: number[] = []
 
     for (let x = 0; x < columns; x++) {
-      drops[x] = 1
+      drops[x] = isStatic ? Math.floor((x * 3) % Math.max(1, height / fontSize)) : 1
     }
 
-    let animationFrameId: number
+    function drawStaticFrame() {
+      if (!ctx) return
+      ctx.fillStyle = '#000000'
+      ctx.fillRect(0, 0, width, height)
+      ctx.fillStyle = matrixColor
+      ctx.font = fontSize + 'px monospace'
+      for (let i = 0; i < drops.length; i++) {
+        for (let row = 0; row < 4; row++) {
+          const text = chars[(i + row * 7) % chars.length]
+          const y = ((drops[i] + row * 2) * fontSize) % Math.max(fontSize, height)
+          ctx.globalAlpha = 0.25 + row * 0.2
+          ctx.fillText(text, i * fontSize, y)
+        }
+      }
+      ctx.globalAlpha = 1
+    }
+
+    if (isStatic) {
+      drawStaticFrame()
+      return
+    }
+
+    let animationFrameId = 0
     let lastDrawTime = 0
 
     function draw(time: number) {
@@ -84,7 +117,7 @@ export default function MatrixBackground({ config = {} }: { config?: AnimationCo
       resizeObserver.disconnect()
       cancelAnimationFrame(animationFrameId)
     }
-  }, [matrixColor, fontSize, speed])
+  }, [matrixColor, fontSize, speed, isStatic])
 
   return (
     <div className="absolute inset-0 pointer-events-none z-0 mix-blend-screen opacity-50">

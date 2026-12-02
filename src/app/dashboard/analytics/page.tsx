@@ -16,10 +16,12 @@ export default async function AnalyticsPage() {
   ])
 
   return (
-    <div className="space-y-6 pb-12 font-sans-theme">
+    <div className="space-y-6 pb-12">
       <div>
-        <h1 className="text-3xl font-display-theme font-black tracking-tight text-white">Analytics</h1>
-        <p className="text-zinc-400 text-base mt-1">Track your audience engagement, link clicks, geolocation, and UTM campaign performance.</p>
+        <h1 className="text-2xl font-bold tracking-tight text-white font-heading">Analytics</h1>
+        <p className="text-zinc-300 text-sm sm:text-base mt-1">
+          Track audience engagement, link clicks, traffic sources, and UTM performance.
+        </p>
       </div>
 
       <AnalyticsDashboard initialData={initialData} username={profileRes.data?.username} />

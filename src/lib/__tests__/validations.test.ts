@@ -8,6 +8,7 @@ import {
   createLinkSchema,
   signupSchema,
   usernameSchema,
+  normalizeFontFamily,
 } from '../validations'
 
 describe('updateLinkSchema', () => {
@@ -288,6 +289,31 @@ describe('usernameSchema & signupSchema', () => {
       username: 'ab', // too short
     })
     expect(result.success).toBe(false)
+  })
+})
+
+describe('normalizeFontFamily', () => {
+  it('keeps valid font family values unchanged', () => {
+    expect(normalizeFontFamily('font-space')).toBe('font-space')
+    expect(normalizeFontFamily(' font-elegant ')).toBe('font-elegant')
+  })
+
+  it('maps legacy aliases and invalid values to safe enum defaults', () => {
+    expect(normalizeFontFamily('font-sans')).toBe('font-sans-theme')
+    expect(normalizeFontFamily('serif')).toBe('font-serif-theme')
+    expect(normalizeFontFamily('mono')).toBe('font-mono-theme')
+    expect(normalizeFontFamily('')).toBe('font-sans-theme')
+    expect(normalizeFontFamily(null)).toBe('font-sans-theme')
+    expect(normalizeFontFamily('unknown-font')).toBe('font-sans-theme')
+  })
+
+  it('accepts diamond button shape in updateAppearanceSchema', () => {
+    const result = updateAppearanceSchema.safeParse({
+      bg_type: 'solid',
+      button_shape: 'diamond',
+      font_family: normalizeFontFamily('font-sans'),
+    })
+    expect(result.success).toBe(true)
   })
 })
 

@@ -60,24 +60,46 @@ function VerticalHueSlider({ hue, onChange }: { hue: number; onChange: (h: numbe
     window.addEventListener('touchend', handleTouchEnd)
   }
 
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    let nextHue: number | null = null
+    if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') nextHue = Math.max(0, hue - 5)
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowRight') nextHue = Math.min(360, hue + 5)
+    else if (e.key === 'PageUp') nextHue = Math.max(0, hue - 20)
+    else if (e.key === 'PageDown') nextHue = Math.min(360, hue + 20)
+    else if (e.key === 'Home') nextHue = 0
+    else if (e.key === 'End') nextHue = 360
+
+    if (nextHue !== null) {
+      e.preventDefault()
+      onChange(nextHue)
+    }
+  }
+
   const pointerTopPercent = (hue / 360) * 100
 
   return (
-    <div 
+    <div
       ref={containerRef}
+      role="slider"
+      tabIndex={0}
+      aria-label="Hue"
+      aria-valuemin={0}
+      aria-valuemax={360}
+      aria-valuenow={hue}
+      onKeyDown={handleKeyDown}
       onMouseDown={handleMouseDown}
       onTouchStart={handleTouchStart}
-      className="relative w-8 h-[260px] cursor-pointer select-none flex items-center justify-center"
+      className="relative w-11 h-[260px] cursor-pointer select-none flex items-center justify-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
     >
       {/* Slider Track */}
-      <div 
-        className="w-5 h-full rounded-full border border-white/5 shadow-inner"
+      <div
+        className="w-5 h-full rounded-full border border-zinc-700 shadow-inner"
         style={{
           background: 'linear-gradient(to bottom, #f00 0%, #ff0 17%, #0f0 33%, #0ff 50%, #00f 67%, #f0f 83%, #f00 100%)'
         }}
       />
       {/* Slider Handle (Capsule) */}
-      <div 
+      <div
         className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 w-8 h-3.5 bg-white border border-zinc-400 rounded-[4px] shadow-[0_2px_5px_rgba(0,0,0,0.5)] pointer-events-none"
         style={{
           top: `${pointerTopPercent}%`
@@ -133,7 +155,7 @@ export function ColorPickerDialog({ isOpen, onClose, initialColor, onSelectColor
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-[480px] bg-[#0d0d0f] border border-white/10 text-white rounded-[2rem] p-6 shadow-2xl overflow-hidden [&>button]:text-zinc-400 [&>button]:hover:text-white font-sans-theme">
+      <DialogContent className="max-w-[480px] bg-zinc-950 border border-zinc-700 text-zinc-100 rounded-2xl p-6 shadow-2xl overflow-hidden [&>button]:text-zinc-300 [&>button]:hover:text-white">
         <DialogHeader className="sr-only">
           <DialogTitle>Select Color</DialogTitle>
         </DialogHeader>
@@ -149,8 +171,8 @@ export function ColorPickerDialog({ isOpen, onClose, initialColor, onSelectColor
           }
           .custom-picker .react-colorful__saturation {
             flex: 1;
-            border-radius: 1.25rem !important;
-            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 1rem !important;
+            border: 1px solid rgba(255, 255, 255, 0.12);
           }
           .custom-picker .react-colorful__saturation-pointer {
             width: 20px !important;
@@ -161,9 +183,9 @@ export function ColorPickerDialog({ isOpen, onClose, initialColor, onSelectColor
           }
         `}</style>
 
-        <div className="space-y-6">
+        <div className="space-y-5">
           {/* Main Area: Saturation area on Left, Hue slider on Right */}
-          <div className="flex gap-4 items-center">
+          <div className="flex gap-3 items-center">
             <div className="flex-1 custom-picker">
               <HexColorPicker color={color} onChange={handleSaturationChange} />
             </div>
@@ -171,8 +193,8 @@ export function ColorPickerDialog({ isOpen, onClose, initialColor, onSelectColor
           </div>
 
           {/* Compare section: NEW vs CURRENT */}
-          <div className="border border-white/5 bg-[#141416] rounded-2xl overflow-hidden">
-            <div className="grid grid-cols-2 text-[10px] tracking-wider text-zinc-500 font-bold uppercase text-center pt-2 pb-1 border-b border-white/5 font-display-theme">
+          <div className="border border-zinc-700 bg-zinc-900 rounded-xl overflow-hidden">
+            <div className="grid grid-cols-2 text-xs tracking-wider text-zinc-300 font-semibold uppercase text-center py-1.5 border-b border-zinc-700">
               <span>New</span>
               <span>Current</span>
             </div>
@@ -183,102 +205,107 @@ export function ColorPickerDialog({ isOpen, onClose, initialColor, onSelectColor
           </div>
 
           {/* Color Values: HSB, RGB, CMYK */}
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 gap-3">
             {/* HSB */}
             <div className="space-y-1.5 text-center">
-              <span className="text-[10px] font-bold text-zinc-500 tracking-wider font-display-theme">HSB</span>
-              <div className="grid grid-cols-3 gap-1 bg-[#141416] border border-white/5 rounded-xl p-1 text-[11px]">
-                <div className="flex flex-col py-1 border-r border-white/5">
-                  <span className="text-[9px] text-zinc-600 font-semibold mb-0.5">H</span>
-                  <span className="font-bold text-white">{hsb.h}°</span>
+              <span className="text-xs font-semibold text-zinc-300 tracking-wider">HSB</span>
+              <div className="grid grid-cols-3 gap-1 bg-zinc-900 border border-zinc-700 rounded-xl p-1.5 text-xs">
+                <div className="flex flex-col py-1 border-r border-zinc-800">
+                  <span className="text-xs text-zinc-300 font-medium mb-0.5">H</span>
+                  <span className="font-semibold text-white">{hsb.h}°</span>
                 </div>
-                <div className="flex flex-col py-1 border-r border-white/5">
-                  <span className="text-[9px] text-zinc-600 font-semibold mb-0.5">S</span>
-                  <span className="font-bold text-white">{hsb.s}%</span>
+                <div className="flex flex-col py-1 border-r border-zinc-800">
+                  <span className="text-xs text-zinc-300 font-medium mb-0.5">S</span>
+                  <span className="font-semibold text-white">{hsb.s}%</span>
                 </div>
                 <div className="flex flex-col py-1">
-                  <span className="text-[9px] text-zinc-600 font-semibold mb-0.5">B</span>
-                  <span className="font-bold text-white">{hsb.b}%</span>
+                  <span className="text-xs text-zinc-300 font-medium mb-0.5">B</span>
+                  <span className="font-semibold text-white">{hsb.b}%</span>
                 </div>
               </div>
             </div>
 
             {/* RGB */}
             <div className="space-y-1.5 text-center">
-              <span className="text-[10px] font-bold text-zinc-500 tracking-wider font-display-theme">RGB</span>
-              <div className="grid grid-cols-3 gap-1 bg-[#141416] border border-white/5 rounded-xl p-1 text-[11px]">
-                <div className="flex flex-col py-1 border-r border-white/5">
-                  <span className="text-[9px] text-zinc-600 font-semibold mb-0.5">R</span>
-                  <span className="font-bold text-white">{rgb.r}</span>
+              <span className="text-xs font-semibold text-zinc-300 tracking-wider">RGB</span>
+              <div className="grid grid-cols-3 gap-1 bg-zinc-900 border border-zinc-700 rounded-xl p-1.5 text-xs">
+                <div className="flex flex-col py-1 border-r border-zinc-800">
+                  <span className="text-xs text-zinc-300 font-medium mb-0.5">R</span>
+                  <span className="font-semibold text-white">{rgb.r}</span>
                 </div>
-                <div className="flex flex-col py-1 border-r border-white/5">
-                  <span className="text-[9px] text-zinc-600 font-semibold mb-0.5">G</span>
-                  <span className="font-bold text-white">{rgb.g}</span>
+                <div className="flex flex-col py-1 border-r border-zinc-800">
+                  <span className="text-xs text-zinc-300 font-medium mb-0.5">G</span>
+                  <span className="font-semibold text-white">{rgb.g}</span>
                 </div>
                 <div className="flex flex-col py-1">
-                  <span className="text-[9px] text-zinc-600 font-semibold mb-0.5">B</span>
-                  <span className="font-bold text-white">{rgb.b}</span>
+                  <span className="text-xs text-zinc-300 font-medium mb-0.5">B</span>
+                  <span className="font-semibold text-white">{rgb.b}</span>
                 </div>
               </div>
             </div>
 
             {/* CMYK */}
-            <div className="space-y-1.5 text-center">
-              <span className="text-[10px] font-bold text-zinc-500 tracking-wider font-display-theme">CMYK</span>
-              <div className="grid grid-cols-4 gap-0.5 bg-[#141416] border border-white/5 rounded-xl p-1 text-[9px] leading-tight">
-                <div className="flex flex-col py-1 border-r border-white/5">
-                  <span className="text-[8px] text-zinc-600 font-semibold mb-0.5">C</span>
-                  <span className="font-bold text-white">{cmyk.c}%</span>
+            <div className="col-span-2 space-y-1.5 text-center">
+              <span className="text-xs font-semibold text-zinc-300 tracking-wider">CMYK</span>
+              <div className="grid grid-cols-4 gap-1 bg-zinc-900 border border-zinc-700 rounded-xl p-1.5 text-xs">
+                <div className="flex flex-col py-1 border-r border-zinc-800">
+                  <span className="text-xs text-zinc-300 font-medium mb-0.5">C</span>
+                  <span className="font-semibold text-white">{cmyk.c}%</span>
                 </div>
-                <div className="flex flex-col py-1 border-r border-white/5">
-                  <span className="text-[8px] text-zinc-600 font-semibold mb-0.5">M</span>
-                  <span className="font-bold text-white">{cmyk.m}%</span>
+                <div className="flex flex-col py-1 border-r border-zinc-800">
+                  <span className="text-xs text-zinc-300 font-medium mb-0.5">M</span>
+                  <span className="font-semibold text-white">{cmyk.m}%</span>
                 </div>
-                <div className="flex flex-col py-1 border-r border-white/5">
-                  <span className="text-[8px] text-zinc-600 font-semibold mb-0.5">Y</span>
-                  <span className="font-bold text-white">{cmyk.y}%</span>
+                <div className="flex flex-col py-1 border-r border-zinc-800">
+                  <span className="text-xs text-zinc-300 font-medium mb-0.5">Y</span>
+                  <span className="font-semibold text-white">{cmyk.y}%</span>
                 </div>
                 <div className="flex flex-col py-1">
-                  <span className="text-[8px] text-zinc-600 font-semibold mb-0.5">K</span>
-                  <span className="font-bold text-white">{cmyk.k}%</span>
+                  <span className="text-xs text-zinc-300 font-medium mb-0.5">K</span>
+                  <span className="font-semibold text-white">{cmyk.k}%</span>
                 </div>
               </div>
             </div>
           </div>
 
           {/* Hex display & Copy */}
-          <div className="relative flex items-center justify-between bg-[#070708] border border-white/10 rounded-2xl h-14 px-5">
-            <span className="text-zinc-600 font-bold text-xl font-display-theme">#</span>
-            <input 
-              type="text" 
-              value={color.replace('#', '').toUpperCase()} 
+          <div className="relative flex items-center justify-between bg-zinc-900 border border-zinc-600 rounded-xl h-12 px-4 focus-within:ring-2 focus-within:ring-emerald-400 focus-within:border-emerald-500">
+            <label htmlFor="color-picker-hex" className="sr-only">
+              Hex color code
+            </label>
+            <span aria-hidden="true" className="text-zinc-300 font-bold text-lg">#</span>
+            <input
+              id="color-picker-hex"
+              type="text"
+              value={color.replace('#', '').toUpperCase()}
               onChange={(e) => {
                 const val = e.target.value
                 if (val.length <= 6) {
                   setColor('#' + val)
                 }
               }}
-              className="flex-1 bg-transparent border-0 outline-none text-white font-mono font-bold text-lg tracking-widest text-center uppercase"
+              className="flex-1 bg-transparent border-0 outline-none text-white font-mono font-semibold text-base tracking-widest text-center uppercase"
             />
-            <button 
+            <button
               type="button"
               onClick={handleCopy}
-              className="text-zinc-500 hover:text-white transition-colors p-2 cursor-pointer"
+              className="w-11 h-11 -mr-2 inline-flex items-center justify-center rounded-lg text-zinc-300 hover:text-white hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 transition-colors cursor-pointer"
               aria-label="Copy Hex color code"
             >
-              {copied ? <Check size={18} className="text-green-500" /> : <Copy size={18} />}
+              {copied ? <Check size={18} className="text-emerald-400" /> : <Copy size={18} />}
             </button>
           </div>
 
           {/* SET AS CURRENT COLOR button */}
-          <Button 
+          <Button
+            type="button"
             onClick={(e) => {
               e.stopPropagation()
               handleSelect()
             }}
             onPointerDown={(e) => e.stopPropagation()}
             onMouseDown={(e) => e.stopPropagation()}
-            className="w-full h-14 bg-white text-black hover:bg-zinc-200 transition-colors font-display-theme font-black text-sm tracking-widest rounded-2xl uppercase shadow-lg shadow-white/5 cursor-pointer"
+            className="w-full h-11 bg-white text-zinc-950 hover:bg-zinc-200 transition-colors font-semibold text-sm rounded-xl shadow-sm cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
           >
             Set as Current Color
           </Button>

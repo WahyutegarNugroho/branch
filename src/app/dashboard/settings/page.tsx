@@ -12,10 +12,12 @@ export default async function SettingsPage() {
   }
 
   return (
-    <div className="space-y-6 pb-12 font-sans-theme">
+    <div className="space-y-6 pb-12">
       <div>
-        <h1 className="text-3xl font-display-theme font-black tracking-tight text-white">Settings</h1>
-        <p className="text-zinc-400 text-base mt-1">Configure your custom SEO tags, web tracking pixels, and custom domains.</p>
+        <h1 className="text-2xl font-bold tracking-tight text-white font-heading">Settings</h1>
+        <p className="text-zinc-300 text-sm sm:text-base mt-1">
+          Configure SEO metadata, tracking pixels, and your custom domain.
+        </p>
       </div>
 
       <SettingsForm profile={profile} />

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { inter, outfit, jetbrainsMono } from "@/lib/fonts"
+import { inter, outfit, jetbrainsMono, spaceGrotesk, playfairDisplay } from "@/lib/fonts"
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
     title: "Branch - One Link to Power Your Entire Digital Presence",
     description: "Create a beautifully crafted, highly convertible link-in-bio page in seconds.",
     type: "website",
-    locale: "id_ID"
+    locale: "en_US"
   },
   twitter: {
     card: "summary_large_image",
@@ -35,7 +35,7 @@ export default function RootLayout({
   return (
       <html
         lang="en"
-        className={`${inter.variable} ${outfit.variable} ${jetbrainsMono.variable} h-full antialiased`}
+        className={`${inter.variable} ${outfit.variable} ${jetbrainsMono.variable} ${spaceGrotesk.variable} ${playfairDisplay.variable} h-full antialiased`}
       >
       <body className="min-h-full flex flex-col">
         <SVGFilters />

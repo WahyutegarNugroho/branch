@@ -34,7 +34,7 @@ export function LinkManager({ initialLinks }: { initialLinks: Link[] }) {
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: {
-        distance: 5, // Requires moving 5px to start dragging (avoids accidental drags on click)
+        distance: 5,
       }
     }),
     useSensor(KeyboardSensor, {
@@ -51,8 +51,6 @@ export function LinkManager({ initialLinks }: { initialLinks: Link[] }) {
       const newIndex = links.findIndex((l) => l.id === over.id)
 
       const newLinks = arrayMove(links, oldIndex, newIndex)
-      
-      // Persist to server directly
       const payload = newLinks.map((l, index) => ({ id: l.id, sort_order: index }))
       const result = await reorderLinks(payload)
       if (result.error) {
@@ -68,28 +66,28 @@ export function LinkManager({ initialLinks }: { initialLinks: Link[] }) {
     return (
       <EmptyState
         title="No links yet"
-        description="Add your first link to get started"
-        className="mt-6 bg-zinc-900/30 border border-white/10 rounded-2xl border-dashed backdrop-blur-md"
+        description="Use Add New Link, Add Carousel, or Add Header Section above to build your page."
+        className="mt-6 bg-zinc-900 border border-zinc-600 rounded-2xl border-dashed"
       />
     )
   }
 
   return (
-    <div className={`mt-6 ${reordering ? 'opacity-60 pointer-events-none transition-opacity' : ''}`}>
+    <div className={`mt-6 ${reordering ? 'opacity-70 pointer-events-none transition-opacity' : ''}`}>
       {reordering && (
-        <div className="flex items-center justify-center gap-2 py-2 text-xs text-zinc-500">
-          <Loader2 className="w-3 h-3 animate-spin" />
-          Saving order...
+        <div role="status" className="flex items-center justify-center gap-2 py-2 text-sm text-zinc-300">
+          <Loader2 className="w-4 h-4 animate-spin text-emerald-400" aria-hidden="true" />
+          <span>Saving order...</span>
         </div>
       )}
-      <DndContext 
+      <DndContext
         id="dashboard-links-dnd"
         sensors={sensors}
         collisionDetection={closestCenter}
         onDragEnd={handleDragEnd}
         modifiers={[restrictToVerticalAxis]}
       >
-        <SortableContext 
+        <SortableContext
           items={links.map(l => l.id)}
           strategy={verticalListSortingStrategy}
         >

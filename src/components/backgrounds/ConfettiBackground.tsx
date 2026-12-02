@@ -2,9 +2,20 @@
 
 import React, { useEffect, useRef } from 'react'
 import type { AnimationConfig } from '@/types'
+import { usePrefersReducedMotion } from '@/lib/use-reduced-motion'
 
-export default function ConfettiBackground({ config = {} }: { config?: AnimationConfig | null }) {
+export default function ConfettiBackground({
+  config = {},
+  paused = false,
+  ignoreReducedMotion = false,
+}: {
+  config?: AnimationConfig | null
+  paused?: boolean
+  ignoreReducedMotion?: boolean
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const prefersReducedMotion = usePrefersReducedMotion()
+  const isStatic = paused || (!ignoreReducedMotion && prefersReducedMotion)
 
   const confettiCount = typeof config?.confettiCount === 'number' ? config.confettiCount : 150
   const speed = typeof config?.speed === 'number' ? config.speed : 1
@@ -32,7 +43,7 @@ export default function ConfettiBackground({ config = {} }: { config?: Animation
     for (let i = 0; i < confettiCount; i++) {
       confetti.push({
         x: Math.random() * width,
-        y: Math.random() * height - height,
+        y: isStatic ? Math.random() * height : Math.random() * height - height,
         r: Math.random() * 6 + 2,
         dx: Math.random() * 2 - 1,
         dy: Math.random() * 3 + 2,
@@ -43,21 +54,23 @@ export default function ConfettiBackground({ config = {} }: { config?: Animation
       })
     }
 
-    let animationFrameId: number
+    let animationFrameId = 0
 
-    function draw() {
+    function drawFrame() {
       if (!ctx || !canvas) return
       ctx.clearRect(0, 0, width, height)
 
       confetti.forEach((c) => {
-        c.tiltAngle += c.tiltAngleInc * speed
-        c.y += ((Math.cos(c.tiltAngle) + c.dy + c.r / 2) / 2) * speed
-        c.x += Math.sin(c.tiltAngle) * 2 * speed
+        if (!isStatic) {
+          c.tiltAngle += c.tiltAngleInc * speed
+          c.y += ((Math.cos(c.tiltAngle) + c.dy + c.r / 2) / 2) * speed
+          c.x += Math.sin(c.tiltAngle) * 2 * speed
 
-        if (c.y > height) {
-          c.x = Math.random() * width
-          c.y = -20
-          c.tilt = Math.random() * 10 - 10
+          if (c.y > height) {
+            c.x = Math.random() * width
+            c.y = -20
+            c.tilt = Math.random() * 10 - 10
+          }
         }
 
         ctx.beginPath()
@@ -67,8 +80,13 @@ export default function ConfettiBackground({ config = {} }: { config?: Animation
         ctx.lineTo(c.x + c.tilt, c.y + c.tilt + c.r)
         ctx.stroke()
       })
+    }
 
-      animationFrameId = requestAnimationFrame(draw)
+    function draw() {
+      drawFrame()
+      if (!isStatic) {
+        animationFrameId = requestAnimationFrame(draw)
+      }
     }
 
     draw()
@@ -82,6 +100,7 @@ export default function ConfettiBackground({ config = {} }: { config?: Animation
         canvas.width = w * dpr
         canvas.height = h * dpr
         ctx.scale(dpr, dpr)
+        if (isStatic) drawFrame()
       }
     })
     resizeObserver.observe(canvas)
@@ -90,7 +109,7 @@ export default function ConfettiBackground({ config = {} }: { config?: Animation
       resizeObserver.disconnect()
       cancelAnimationFrame(animationFrameId)
     }
-  }, [confettiCount, speed])
+  }, [confettiCount, speed, isStatic])
 
   return (
     <div className="absolute inset-0 pointer-events-none z-0 opacity-60">

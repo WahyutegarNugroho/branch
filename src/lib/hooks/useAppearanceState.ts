@@ -2,15 +2,25 @@
 
 import { useState, useEffect, useRef, useCallback, useMemo, useSyncExternalStore } from 'react'
 import { useRouter } from 'next/navigation'
-import { createClient } from '@/utils/supabase/client'
 import { usePreviewStore } from '@/lib/preview-store'
-import { updateAppearance, updateProfileInfo, updateSocialLinks, updateBranding } from '@/app/actions/profile-actions'
+import {
+  updateAppearance,
+  updateProfileInfo,
+  updateSocialLinks,
+  updateBranding,
+  checkUsernameAvailability,
+  getThemes,
+} from '@/app/actions/profile-actions'
 import { compressImage } from '@/lib/image-utils'
-import { usernameBlacklist } from '@/lib/validations'
+import { usernameBlacklist, normalizeFontFamily } from '@/lib/validations'
 import { toast } from 'sonner'
 import type { Profile, AnimationConfig, AvatarFrameConfig, Theme } from '@/types'
 
-export function useAppearanceState(profile: Profile | null) {
+export function useAppearanceState(
+  profile: Profile | null,
+  initialThemes: Theme[] = [],
+  initialThemesError: string | null = null
+) {
   const router = useRouter()
 
   const [infoLoading, setInfoLoading] = useState(false)
@@ -18,7 +28,7 @@ export function useAppearanceState(profile: Profile | null) {
   const [opacity, setOpacity] = useState([profile?.bg_overlay_opacity || 0])
   const [buttonShape, setButtonShape] = useState(profile?.button_shape || 'rounded-2xl')
   const [buttonStyle, setButtonStyle] = useState(profile?.button_style || 'soft')
-  const [fontFamily, setFontFamily] = useState(profile?.font_family || 'font-sans-theme')
+  const [fontFamily, setFontFamily] = useState<string>(() => normalizeFontFamily(profile?.font_family))
   const [bgColor, setBgColor] = useState(profile?.bg_color || '#09090b')
   const [bgType, setBgType] = useState<'solid' | 'gradient' | 'image' | 'video'>(profile?.bg_type || 'solid')
   const [fullName, setFullName] = useState(profile?.full_name ?? '')
@@ -31,7 +41,6 @@ export function useAppearanceState(profile: Profile | null) {
       : {}
   )
   const [socialLoading, setSocialLoading] = useState(false)
-  const [socialSearch, setSocialSearch] = useState('')
   const [bgImageUrl, setBgImageUrl] = useState(profile?.bg_image_url || '')
   const [avatarUrl, setAvatarUrl] = useState(profile?.avatar_url || '')
   const [selectedImage, setSelectedImage] = useState<string | null>(null)
@@ -63,10 +72,12 @@ export function useAppearanceState(profile: Profile | null) {
   const bannerInputRef = useRef<HTMLInputElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const avatarInputRef = useRef<HTMLInputElement>(null)
-  const emptySubscribe = () => () => {}
+  const emptySubscribe = () => () => { }
   const hostPrefix = useSyncExternalStore(emptySubscribe, () => `${window.location.host}/`, () => 'branch.app/')
 
-  const [themes, setThemes] = useState<Theme[]>([])
+  const [themes, setThemes] = useState<Theme[]>(initialThemes)
+  const [themesLoading, setThemesLoading] = useState(false)
+  const [themesError, setThemesError] = useState<string | null>(initialThemesError)
   const [showBranding, setShowBranding] = useState(profile?.show_branding !== false)
   const [brandingLoading, setBrandingLoading] = useState(false)
 
@@ -78,78 +89,69 @@ export function useAppearanceState(profile: Profile | null) {
     }
     const usernameRegex = /^[a-z0-9_-]+$/
     if (!usernameRegex.test(username) || username.length < 3 || username.length > 30) {
-       
       setUsernameStatus('invalid')
       return
     }
     if (usernameBlacklist.includes(username.toLowerCase())) {
-       
       setUsernameStatus('taken')
       return
     }
-     
+
+    let active = true
     setUsernameStatus('checking')
     const delayDebounce = setTimeout(async () => {
       try {
-        const supabase = createClient()
-        const { data, error } = await supabase
-          .from('profiles')
-          .select('id')
-          .eq('username', username.toLowerCase())
-          .maybeSingle()
-        if (error) throw error
-        setUsernameStatus(data ? 'taken' : 'available')
+        const res = await checkUsernameAvailability(username)
+        if (!active) return
+        setUsernameStatus(res.status === 'error' ? 'idle' : res.status)
       } catch (e) {
+        if (!active) return
         console.error('Error checking username:', e)
         setUsernameStatus('idle')
       }
     }, 400)
-    return () => clearTimeout(delayDebounce)
+    return () => {
+      active = false
+      clearTimeout(delayDebounce)
+    }
   }, [username, profile?.username])
 
   const updateBgConfig = useCallback((key: string, value: unknown) => {
-    setBgAnimationConfig((prev: AnimationConfig) => {
-      const next = { ...prev, [key]: value }
-      usePreviewStore.getState().updateProfile({
-        bg_type: bgType, bg_color: bgColor, bg_image_url: bgImageUrl,
-        button_shape: buttonShape, button_style: buttonStyle, font_family: fontFamily,
-        theme_style: themeStyle, button_hover_effect: buttonHoverEffect, layout_type: layoutType,
-        bg_animation: bgAnimation, bg_animation_config: next,
-        avatar_frame: avatarFrame, avatar_frame_config: avatarFrameConfig,
-        social_placement: socialPlacement, theme_lock: themeLock,
-        glass_blur: glassBlur[0], glass_opacity: glassOpacity[0],
-      })
-      return next
-    })
-  }, [bgType, bgColor, bgImageUrl, buttonShape, buttonStyle, fontFamily, themeStyle, buttonHoverEffect, layoutType, bgAnimation, avatarFrame, avatarFrameConfig, socialPlacement, themeLock, glassBlur, glassOpacity])
+    setBgAnimationConfig((prev: AnimationConfig) => ({ ...prev, [key]: value }))
+  }, [])
 
-  useEffect(() => {
-    async function fetchThemes() {
-      try {
-        const supabase = createClient()
-        const { data, error } = await supabase.from('themes').select('*').order('name', { ascending: true })
-        if (error) throw error
-        if (data) setThemes(data)
-      } catch (err) {
-        console.error('Error fetching themes:', err)
+  const retryFetchThemes = useCallback(async () => {
+    setThemesLoading(true)
+    setThemesError(null)
+    try {
+      const res = await getThemes()
+      if (res.error) {
+        setThemesError(res.error)
+      } else {
+        setThemes(res.data)
       }
+    } catch (err) {
+      console.error('Error fetching themes:', err)
+      setThemesError('Failed to load themes gallery.')
+    } finally {
+      setThemesLoading(false)
     }
-    fetchThemes()
   }, [])
 
   const [activePreviewTheme, setActivePreviewTheme] = useState<string | null>(null)
 
   const handleSelectTheme = (theme: Theme) => {
+    const normalizedFont = normalizeFontFamily(theme.font_family)
     setBgType(theme.bg_type as 'solid' | 'gradient' | 'image' | 'video')
     setBgColor(theme.bg_color)
     setBgImageUrl(theme.bg_image_url || '')
     setButtonShape(theme.button_shape)
     setButtonStyle(theme.button_style)
-    setFontFamily(theme.font_family)
+    setFontFamily(normalizedFont)
     setActivePreviewTheme(theme.name)
     usePreviewStore.getState().updateProfile({
       bg_type: theme.bg_type as 'solid' | 'gradient' | 'image' | 'video', bg_color: theme.bg_color, bg_image_url: theme.bg_image_url || '',
-      button_shape: theme.button_shape, button_style: theme.button_style, font_family: theme.font_family,
+      button_shape: theme.button_shape, button_style: theme.button_style, font_family: normalizedFont,
       theme_style: themeStyle, button_hover_effect: buttonHoverEffect, layout_type: layoutType,
       bg_animation: bgAnimation, bg_animation_config: bgAnimationConfig,
       avatar_frame: avatarFrame, avatar_frame_config: avatarFrameConfig,
@@ -162,13 +164,14 @@ export function useAppearanceState(profile: Profile | null) {
   const saveThemeDirectly = async (theme: Theme) => {
     setAppLoading(true)
     try {
+      const normalizedFont = normalizeFontFamily(theme.font_family)
       const formData = new FormData()
       formData.set('bg_type', theme.bg_type)
       formData.set('bg_color', theme.bg_color)
       formData.set('bg_image_url', theme.bg_image_url || '')
       formData.set('button_shape', theme.button_shape)
       formData.set('button_style', theme.button_style)
-      formData.set('font_family', theme.font_family)
+      formData.set('font_family', normalizedFont)
       formData.append('bg_overlay_opacity', (opacity?.[0] ?? profile?.bg_overlay_opacity ?? 0).toString())
       formData.set('text_color', textColor)
       formData.set('social_style', socialStyle)
@@ -251,21 +254,26 @@ export function useAppearanceState(profile: Profile | null) {
 
   const handleCropComplete = async (croppedBlob: Blob) => {
     try {
-      const supabase = createClient()
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) {
-        toast.error('You must be logged in first!')
-        return
-      }
       const isAvatar = cropType === 'avatar'
       const isBanner = cropType === 'banner'
       const prefix = isAvatar ? 'avatar' : isBanner ? 'banner' : 'bg'
-      const fileName = `${user.id}/${prefix}_${Date.now()}.jpg`
       const file = new File([croppedBlob], `${prefix}_${Date.now()}.jpg`, { type: 'image/jpeg' })
-      const bucketName = isAvatar ? 'avatars' : 'backgrounds'
-      const { error } = await supabase.storage.from(bucketName).upload(fileName, file)
-      if (error) throw error
-      const { data: { publicUrl } } = supabase.storage.from(bucketName).getPublicUrl(fileName)
+
+      const uploadFormData = new FormData()
+      uploadFormData.append('file', file)
+      uploadFormData.append('cropType', cropType)
+
+      const response = await fetch('/api/upload', {
+        method: 'POST',
+        body: uploadFormData,
+      })
+
+      const payload = (await response.json().catch(() => null)) as { publicUrl?: string; error?: string } | null
+      if (!response.ok || !payload?.publicUrl) {
+        throw new Error(payload?.error || `Upload failed (${response.status})`)
+      }
+
+      const publicUrl = payload.publicUrl
 
       if (isAvatar) {
         setAvatarUrl(publicUrl); setIsCropOpen(false)
@@ -303,6 +311,7 @@ export function useAppearanceState(profile: Profile | null) {
         bg_animation: bgAnimation, bg_animation_config: bgAnimationConfig,
         avatar_frame: avatarFrame, avatar_frame_config: avatarFrameConfig,
         theme_lock: themeLock, glass_blur: glassBlur[0], glass_opacity: glassOpacity[0],
+        show_branding: showBranding,
       })
     }, 150)
     return () => clearTimeout(timer)
@@ -310,11 +319,18 @@ export function useAppearanceState(profile: Profile | null) {
     bgColor, bgType, bgImageUrl, opacity, bgVideoUrl, fullName, bio, avatarUrl,
     textColor, fontFamily, buttonShape, buttonStyle, themeStyle, buttonHoverEffect, layoutType,
     socialLinks, socialStyle, profileAlign, avatarShape, bannerUrl, linkSpacing, avatarSize, socialPlacement,
-    bgAnimation, bgAnimationConfig, avatarFrame, avatarFrameConfig, themeLock, glassBlur, glassOpacity
+    bgAnimation, bgAnimationConfig, avatarFrame, avatarFrameConfig, themeLock, glassBlur, glassOpacity, showBranding
   ])
 
   const handleSocialChange = (key: string, val: string) => {
-    setSocialLinks(prev => ({ ...prev, [key]: val }))
+    setSocialLinks((prev) => {
+      if (!val) {
+        const next = { ...prev }
+        delete next[key]
+        return next
+      }
+      return { ...prev, [key]: val }
+    })
   }
 
   async function onSocialSubmit(e: React.FormEvent) {
@@ -384,6 +400,7 @@ export function useAppearanceState(profile: Profile | null) {
     formData.set('theme_lock', themeLock ? 'true' : 'false')
     formData.set('glass_blur', glassBlur[0].toString())
     formData.set('glass_opacity', glassOpacity[0].toString())
+    formData.set('font_family', normalizeFontFamily(fontFamily))
     const result = await updateAppearance(formData)
     if (result.error) {
       toast.error(result.error)
@@ -415,7 +432,7 @@ export function useAppearanceState(profile: Profile | null) {
       (opacity?.[0] ?? 0) !== (profile.bg_overlay_opacity || 0) ||
       buttonShape !== (profile.button_shape || 'rounded-2xl') ||
       buttonStyle !== (profile.button_style || 'soft') ||
-      fontFamily !== (profile.font_family || 'font-sans-theme') ||
+      fontFamily !== normalizeFontFamily(profile.font_family) ||
       textColor !== (profile.text_color || '#ffffff') ||
       themeStyle !== (profile.theme_style || 'solid') ||
       buttonHoverEffect !== (profile.button_hover_effect || 'none') ||
@@ -431,7 +448,7 @@ export function useAppearanceState(profile: Profile | null) {
       themeLock !== (profile.theme_lock || false) ||
       glassBlur[0] !== (profile.glass_blur ?? 10) ||
       glassOpacity[0] !== (profile.glass_opacity ?? 20) ||
-      (profile.plan === 'premium' && showBranding !== (profile.show_branding !== false)) ||
+      showBranding !== (profile.show_branding !== false) ||
       currentSocial !== initialSocial
     )
   }, [
@@ -454,7 +471,7 @@ export function useAppearanceState(profile: Profile | null) {
     setOpacity([profile.bg_overlay_opacity || 0])
     setButtonShape(profile.button_shape || 'rounded-2xl')
     setButtonStyle(profile.button_style || 'soft')
-    setFontFamily(profile.font_family || 'font-sans-theme')
+    setFontFamily(normalizeFontFamily(profile.font_family))
     setTextColor(profile.text_color || '#ffffff')
     setThemeStyle(profile.theme_style || 'solid')
     setButtonHoverEffect(profile.button_hover_effect || 'none')
@@ -537,7 +554,7 @@ export function useAppearanceState(profile: Profile | null) {
       appFormData.set('glass_opacity', glassOpacity[0].toString())
       appFormData.set('button_shape', buttonShape)
       appFormData.set('button_style', buttonStyle)
-      appFormData.set('font_family', fontFamily)
+      appFormData.set('font_family', normalizeFontFamily(fontFamily))
       const appRes = await updateAppearance(appFormData)
       if (appRes.error) {
         toast.error(`Appearance: ${appRes.error}`)
@@ -554,8 +571,11 @@ export function useAppearanceState(profile: Profile | null) {
       }
 
       // 4. Branding
-      if (profile?.plan === 'premium') {
-        await updateBranding(showBranding)
+      const brandRes = await updateBranding(showBranding)
+      if (brandRes.error) {
+        toast.error(`Branding: ${brandRes.error}`)
+        setIsSavingAll(false)
+        return
       }
 
       toast.success('All appearance and profile changes saved successfully!')
@@ -582,7 +602,7 @@ export function useAppearanceState(profile: Profile | null) {
     fontFamily, setFontFamily, bgColor, setBgColor, bgType, setBgType,
     fullName, setFullName, bio, setBio,
     isColorPickerOpen, setIsColorPickerOpen, isGradientPickerOpen, setIsGradientPickerOpen,
-    socialLinks, setSocialLinks, socialLoading, setSocialLoading, socialSearch, setSocialSearch,
+    socialLinks, setSocialLinks, socialLoading, setSocialLoading,
     bgImageUrl, setBgImageUrl, avatarUrl, setAvatarUrl,
     selectedImage, setSelectedImage, isCropOpen, setIsCropOpen, cropType, setCropType,
     username, setUsername, usernameStatus, setUsernameStatus,
@@ -598,7 +618,8 @@ export function useAppearanceState(profile: Profile | null) {
     socialPlacement, setSocialPlacement, themeLock, setThemeLock,
     glassBlur, setGlassBlur, glassOpacity, setGlassOpacity,
     bannerInputRef, fileInputRef, avatarInputRef,
-    hostPrefix, themes, showBranding, setShowBranding, brandingLoading,
+    hostPrefix, themes, themesLoading, themesError, retryFetchThemes,
+    showBranding, setShowBranding, brandingLoading,
     activePreviewTheme, setActivePreviewTheme, saveThemeDirectly,
     isDirty, isSavingAll, resetChanges, handleSaveAll,
     updateBgConfig, handleSelectTheme, onBrandingSubmit,

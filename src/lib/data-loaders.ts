@@ -28,6 +28,14 @@ export const getCachedProfileByUsername = cache(async (username: string) => {
     .single()
 })
 
+export const getCachedThemes = cache(async () => {
+  const supabase = await createClient()
+  return supabase
+    .from('themes')
+    .select('*')
+    .order('name', { ascending: true })
+})
+
 export const getCachedAnalyticsCounts = cache(async (userId: string, dateFilter: { start?: string; end?: string; days?: number }) => {
   const supabase = await createClient()
 

@@ -4,7 +4,10 @@ import { useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+const MONTHS = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+]
 
 interface CalendarPickerProps {
   selected: Date | null
@@ -23,18 +26,18 @@ export function CalendarPicker({ selected, onSelect, minDate }: CalendarPickerPr
   const prevMonth = () => {
     if (viewMonth === 0) {
       setViewMonth(11)
-      setViewYear(y => y - 1)
+      setViewYear((y) => y - 1)
     } else {
-      setViewMonth(m => m - 1)
+      setViewMonth((m) => m - 1)
     }
   }
 
   const nextMonth = () => {
     if (viewMonth === 11) {
       setViewMonth(0)
-      setViewYear(y => y + 1)
+      setViewYear((y) => y + 1)
     } else {
-      setViewMonth(m => m + 1)
+      setViewMonth((m) => m + 1)
     }
   }
 
@@ -77,26 +80,28 @@ export function CalendarPicker({ selected, onSelect, minDate }: CalendarPickerPr
         <button
           type="button"
           onClick={prevMonth}
-          className="p-1 rounded-lg hover:bg-white/10 text-zinc-400 hover:text-white transition-colors"
+          aria-label="Previous month"
+          className="w-11 h-11 rounded-xl border border-zinc-600 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 hover:text-white inline-flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
         >
-          <ChevronLeft className="w-4 h-4" />
+          <ChevronLeft className="w-4 h-4" aria-hidden="true" />
         </button>
-        <span className="text-sm font-bold text-white">
+        <span aria-live="polite" className="text-sm font-semibold text-white">
           {MONTHS[viewMonth]} {viewYear}
         </span>
         <button
           type="button"
           onClick={nextMonth}
-          className="p-1 rounded-lg hover:bg-white/10 text-zinc-400 hover:text-white transition-colors"
+          aria-label="Next month"
+          className="w-11 h-11 rounded-xl border border-zinc-600 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 hover:text-white inline-flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
         >
-          <ChevronRight className="w-4 h-4" />
+          <ChevronRight className="w-4 h-4" aria-hidden="true" />
         </button>
       </div>
 
       {/* Weekday headers */}
       <div className="grid grid-cols-7 gap-1 mb-1">
-        {WEEKDAYS.map(d => (
-          <div key={d} className="text-[10px] text-zinc-500 font-semibold text-center h-7 flex items-center justify-center">
+        {WEEKDAYS.map((d) => (
+          <div key={d} className="text-xs text-zinc-300 font-medium text-center h-8 flex items-center justify-center">
             {d}
           </div>
         ))}
@@ -106,22 +111,31 @@ export function CalendarPicker({ selected, onSelect, minDate }: CalendarPickerPr
       <div className="grid grid-cols-7 gap-1">
         {cells.map((day, i) => {
           if (day === null) {
-            return <div key={`empty-${i}`} className="h-8" />
+            return <div key={`empty-${i}`} className="h-11" />
           }
           const disabled = isDisabled(day)
-          const selected = isSelected(day)
-          const today = isToday(day)
+          const selectedDay = isSelected(day)
+          const todayDay = isToday(day)
+          const fullDateLabel = new Date(viewYear, viewMonth, day).toLocaleDateString('en-US', {
+            month: 'long',
+            day: 'numeric',
+            year: 'numeric',
+          })
+
           return (
             <button
               type="button"
               key={day}
               disabled={disabled}
+              aria-label={fullDateLabel}
+              aria-pressed={selectedDay}
+              aria-current={todayDay ? 'date' : undefined}
               onClick={() => onSelect(new Date(viewYear, viewMonth, day))}
-              className={`h-8 w-8 rounded-lg text-xs font-medium transition-all flex items-center justify-center mx-auto
-                ${disabled ? 'text-zinc-700 cursor-not-allowed' : 'hover:bg-white/10 cursor-pointer'}
-                ${selected ? 'bg-white text-black font-bold shadow-sm' : ''}
-                ${today && !selected ? 'border border-white/20 text-white' : ''}
-                ${!selected && !today && !disabled ? 'text-zinc-300' : ''}
+              className={`h-11 w-full rounded-lg text-sm font-medium transition-colors flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400
+                ${disabled ? 'text-zinc-600 cursor-not-allowed' : 'hover:bg-zinc-800 cursor-pointer'}
+                ${selectedDay ? 'bg-white text-zinc-950 font-semibold shadow-sm hover:bg-zinc-200' : ''}
+                ${todayDay && !selectedDay ? 'border border-emerald-400 text-emerald-300' : ''}
+                ${!selectedDay && !todayDay && !disabled ? 'text-zinc-200' : ''}
               `}
             >
               {day}

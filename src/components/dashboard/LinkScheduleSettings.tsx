@@ -1,9 +1,11 @@
 'use client'
 
+import { Clock } from 'lucide-react'
 import { Switch } from '@/components/ui/switch'
 import { DateTimePicker } from './DateTimePicker'
 
 export function LinkScheduleSettings({
+  linkId,
   scheduleEnabled,
   setScheduleEnabled,
   validFrom,
@@ -11,6 +13,7 @@ export function LinkScheduleSettings({
   validUntil,
   setValidUntil
 }: {
+  linkId: string
   scheduleEnabled: boolean
   setScheduleEnabled: (val: boolean) => void
   validFrom: string
@@ -18,34 +21,44 @@ export function LinkScheduleSettings({
   validUntil: string
   setValidUntil: (val: string) => void
 }) {
+  const toggleId = `schedule_enabled_${linkId}`
+
   return (
-    <div className="space-y-4 pt-4 border-t border-white/5">
-      <div className="flex items-center justify-between">
-        <span className="text-sm font-bold text-white flex items-center gap-2">
-          🕒 Schedule Link
-        </span>
-        <Switch checked={scheduleEnabled} onCheckedChange={setScheduleEnabled} />
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-4">
+        <label htmlFor={toggleId} className="text-sm font-semibold text-white flex items-center gap-2 cursor-pointer">
+          <Clock className="w-4 h-4 text-emerald-400" aria-hidden="true" />
+          <span>Schedule Link</span>
+        </label>
+        <Switch
+          id={toggleId}
+          checked={scheduleEnabled}
+          onCheckedChange={setScheduleEnabled}
+          className="data-checked:bg-emerald-500 data-unchecked:bg-zinc-700 border-zinc-500"
+        />
       </div>
-      
+
       {scheduleEnabled && (
-        <div className="grid grid-cols-2 gap-4 animate-in fade-in slide-in-from-top-2 duration-200">
-          <div className="space-y-2">
-            <span className="text-[10px] text-zinc-400 font-semibold uppercase">Show From</span>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-white/[0.08]">
+          <div className="space-y-1.5">
+            <span className="text-xs text-zinc-300 font-semibold uppercase tracking-wider block">Show From</span>
             <input type="hidden" name="valid_from" value={validFrom} />
             <DateTimePicker
               value={validFrom}
               onChange={setValidFrom}
               placeholder="When to show?"
+              ariaLabel="Show link starting date and time"
               minDate={new Date()}
             />
           </div>
-          <div className="space-y-2">
-            <span className="text-[10px] text-zinc-400 font-semibold uppercase">Hide After</span>
+          <div className="space-y-1.5">
+            <span className="text-xs text-zinc-300 font-semibold uppercase tracking-wider block">Hide After</span>
             <input type="hidden" name="valid_until" value={validUntil} />
             <DateTimePicker
               value={validUntil}
               onChange={setValidUntil}
               placeholder="When to hide?"
+              ariaLabel="Hide link after date and time"
               minDate={validFrom ? new Date(validFrom) : new Date()}
             />
           </div>

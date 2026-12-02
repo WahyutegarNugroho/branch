@@ -8,7 +8,11 @@ import {
   Pause,
   CheckCircle2,
   Globe,
-  Sliders
+  Sliders,
+  Music,
+  Compass,
+  Terminal,
+  Disc3
 } from 'lucide-react'
 import {
   FaInstagram,
@@ -17,158 +21,53 @@ import {
   FaSpotify,
   FaXTwitter
 } from 'react-icons/fa6'
+import { ARCHETYPES, type Archetype } from './hero-archetypes'
+import { usePrefersReducedMotion } from '@/lib/use-reduced-motion'
 
-// Dynamically import WebGL backgrounds with ssr: false
 const AuroraBackground = dynamic(() => import('@/components/backgrounds/AuroraBackground'), { ssr: false })
 const MatrixBackground = dynamic(() => import('@/components/backgrounds/MatrixBackground'), { ssr: false })
 const StarsBackground = dynamic(() => import('@/components/backgrounds/StarsBackground'), { ssr: false })
 
-interface Archetype {
-  id: string
-  label: string
-  tag: string
-  name: string
-  handle: string
-  bio: string
-  avatarInitials: string
-  avatarBg: string
-  bgType: 'solid' | 'gradient' | 'aurora' | 'matrix' | 'stars'
-  bgClass: string
-  bgStyle?: React.CSSProperties
-  buttonClass: string
-  buttonShape: string
-  fontClass: string
-  verified: boolean
-  domain: string
-  links: Array<{
-    title: string
-    sub?: string
-    clicks: string
-    isSpotlight?: boolean
-    icon?: string
-  }>
-  nowPlaying?: {
-    title: string
-    artist: string
-    albumArt: string
+function NowPlayingIcon({ type }: { type: NonNullable<Archetype['nowPlaying']>['icon'] }) {
+  switch (type) {
+    case 'music':
+      return <Music className="w-4 h-4 text-emerald-400" aria-hidden="true" />
+    case 'compass':
+      return <Compass className="w-4 h-4 text-emerald-400" aria-hidden="true" />
+    case 'terminal':
+      return <Terminal className="w-4 h-4 text-emerald-400" aria-hidden="true" />
+    case 'disc':
+      return <Disc3 className="w-4 h-4 text-emerald-400" aria-hidden="true" />
   }
 }
 
-const ARCHETYPES: Archetype[] = [
-  {
-    id: 'ben',
-    label: 'Ben',
-    tag: 'Design Engineer',
-    name: 'Ben',
-    handle: 'ben',
-    bio: 'Crafting design systems & web interfaces. Based in Tokyo.',
-    avatarInitials: 'B',
-    avatarBg: 'bg-zinc-800 text-white',
-    bgType: 'solid',
-    bgClass: 'bg-[#09090b]',
-    buttonClass: 'bg-zinc-900/90 hover:bg-zinc-800/90 text-zinc-100 border border-white/[0.08] shadow-sm',
-    buttonShape: 'rounded-xl',
-    fontClass: 'font-sans',
-    verified: true,
-    domain: 'branch.bio/ben',
-    links: [
-      { title: 'Read my latest design essay', sub: 'Substack &bull; 8 min read', clicks: '2.4k', isSpotlight: true },
-      { title: 'Interactive Web Components Kit', sub: 'GitHub Open Source', clicks: '1.8k' },
-      { title: 'Design System Figma Library', sub: 'Community File v2.4', clicks: '940' },
-    ],
-    nowPlaying: {
-      title: 'Solitude (Ambient Mix)',
-      artist: 'Kiasmos',
-      albumArt: '🎵'
-    }
-  },
-  {
-    id: 'jack',
-    label: 'Jack',
-    tag: 'Creative Tech',
-    name: 'Jack',
-    handle: 'jack',
-    bio: 'Shader programmer & 3D generative artist. WebGL & GLSL.',
-    avatarInitials: 'J',
-    avatarBg: 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30',
-    bgType: 'aurora',
-    bgClass: 'bg-black',
-    buttonClass: 'bg-white/10 hover:bg-white/20 text-white backdrop-blur-md border border-white/20 shadow-lg',
-    buttonShape: 'rounded-full',
-    fontClass: 'font-sans',
-    verified: true,
-    domain: 'branch.bio/jack',
-    links: [
-      { title: 'Generative Canvas Collection 2026', sub: 'Live Interactive Shaders', clicks: '4.1k', isSpotlight: true },
-      { title: 'Shader Programming Course', sub: '12 Chapters on WebGL & Three.js', clicks: '3.2k' },
-      { title: 'Book a 1:1 Creative Consultation', sub: 'Cal.com &bull; 30m session', clicks: '620' },
-    ],
-    nowPlaying: {
-      title: 'Resonance',
-      artist: 'HOME',
-      albumArt: '🌌'
-    }
-  },
-  {
-    id: 'max',
-    label: 'Max',
-    tag: 'Cybersec / Dev',
-    name: 'Max',
-    handle: 'max',
-    bio: 'Root security research, reverse engineering, and exploit writeups.',
-    avatarInitials: 'M',
-    avatarBg: 'bg-emerald-950 text-emerald-400 border border-emerald-500/40 font-mono',
-    bgType: 'matrix',
-    bgClass: 'bg-black',
-    buttonClass: 'bg-zinc-950/90 hover:bg-emerald-950/60 text-emerald-400 border border-emerald-500/30 font-mono',
-    buttonShape: 'rounded-md',
-    fontClass: 'font-mono',
-    verified: true,
-    domain: 'branch.bio/max',
-    links: [
-      { title: './exploit-advisory-2026.pdf', sub: 'Zero-day vulnerability writeup', clicks: '5.6k', isSpotlight: true },
-      { title: 'git clone /gh/security-toolkit', sub: 'Rust security audit tool suite', clicks: '2.9k' },
-      { title: 'cat /etc/bug-bounty-hall-of-fame', sub: 'Recognized by Top 50 bounties', clicks: '1.2k' },
-    ],
-    nowPlaying: {
-      title: 'Overclocked (Original Mix)',
-      artist: 'Master Boot Record',
-      albumArt: '⚡'
-    }
-  },
-  {
-    id: 'sam',
-    label: 'Sam',
-    tag: 'Photographer',
-    name: 'Sam',
-    handle: 'sam',
-    bio: 'Deep sky astrophotographer. Capturing nebulae and distant galaxies.',
-    avatarInitials: 'S',
-    avatarBg: 'bg-indigo-950 text-indigo-200 border border-indigo-500/30',
-    bgType: 'stars',
-    bgClass: 'bg-[#050510]',
-    buttonClass: 'bg-indigo-950/50 hover:bg-indigo-900/60 text-indigo-100 border border-indigo-500/20 backdrop-blur-sm',
-    buttonShape: 'rounded-xl',
-    fontClass: 'font-sans',
-    verified: true,
-    domain: 'branch.bio/sam',
-    links: [
-      { title: 'Orion Nebula Ultra-HD Wallpapers', sub: 'Free 8K Download Pack', clicks: '3.8k', isSpotlight: true },
-      { title: '2026 Milky Way Workshop Calendar', sub: 'Atacama Desert Expedition', clicks: '1.4k' },
-      { title: 'My Astrophotography Gear Setup', sub: 'Telescopes, filters, mounts', clicks: '890' },
-    ],
-    nowPlaying: {
-      title: 'Deep Sky Drift',
-      artist: 'Solar Fields',
-      albumArt: '✨'
-    }
-  }
-]
+const SOCIAL_ITEMS = [
+  { id: 'x', label: 'Preview X profile', Icon: FaXTwitter },
+  { id: 'instagram', label: 'Preview Instagram profile', Icon: FaInstagram },
+  { id: 'github', label: 'Preview GitHub profile', Icon: FaGithub },
+  { id: 'spotify', label: 'Preview Spotify profile', Icon: FaSpotify },
+  { id: 'youtube', label: 'Preview YouTube profile', Icon: FaYoutube },
+] as const
 
 export function HeroLivePreview() {
   const [activeId, setActiveId] = useState('ben')
   const [isPlaying, setIsPlaying] = useState(false)
+  const [motionOverride, setMotionOverride] = useState<'auto' | 'playing' | 'paused'>('auto')
   const [activeLinkClicks, setActiveLinkClicks] = useState<Record<string, number>>({})
+  const [socialNotice, setSocialNotice] = useState<string | null>(null)
+  const prefersReducedMotion = usePrefersReducedMotion()
+
+  const bgPaused =
+    motionOverride === 'paused'
+      ? true
+      : motionOverride === 'playing'
+      ? false
+      : prefersReducedMotion
+  const ignoreReducedMotion = motionOverride === 'playing'
+
+  const toggleBgMotion = () => {
+    setMotionOverride(bgPaused ? 'playing' : 'paused')
+  }
 
   const current = ARCHETYPES.find(a => a.id === activeId) ?? ARCHETYPES[0]
 
@@ -182,30 +81,35 @@ export function HeroLivePreview() {
   return (
     <div className="w-full flex flex-col items-center">
       {/* Preset Archetype Switcher Bar */}
-      <div className="w-full flex items-center justify-start sm:justify-center gap-1.5 p-1.5 mb-6 overflow-x-auto no-scrollbar rounded-xl bg-zinc-900/90 border border-white/[0.08] shadow-inner max-w-lg">
+      <div
+        role="group"
+        aria-label="Preview profile themes"
+        className="w-full flex items-center justify-start sm:justify-center gap-2 p-1.5 mb-6 overflow-x-auto no-scrollbar rounded-xl bg-zinc-900 border border-zinc-700 max-w-lg"
+      >
         {ARCHETYPES.map(theme => {
           const isActive = theme.id === activeId
           return (
             <button
               key={theme.id}
               type="button"
-              onClick={() => setActiveId(theme.id)}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all cursor-pointer select-none active:scale-[0.97] ${
+              aria-pressed={isActive}
+              onClick={() => {
+                setActiveId(theme.id)
+                setSocialNotice(null)
+              }}
+              className={`flex items-center gap-2 min-h-11 px-3.5 rounded-lg text-sm font-medium whitespace-nowrap transition-colors cursor-pointer select-none active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
                 isActive
-                  ? 'bg-white text-zinc-950 shadow-[0_1px_8px_rgba(255,255,255,0.25)] font-semibold'
-                  : 'text-zinc-300 hover:text-white hover:bg-zinc-800/80'
+                  ? 'bg-white text-zinc-950 font-semibold'
+                  : 'text-zinc-200 hover:text-white hover:bg-zinc-800 border border-transparent hover:border-zinc-500'
               }`}
             >
               <span
-                className={`w-2 h-2 rounded-full ${
-                  theme.bgType === 'aurora'
+                aria-hidden="true"
+                className={`w-2.5 h-2.5 rounded-full ${
+                  theme.bgType === 'aurora' || theme.bgType === 'matrix'
                     ? 'bg-emerald-400'
-                    : theme.bgType === 'matrix'
-                    ? 'bg-emerald-500'
                     : theme.bgType === 'stars'
-                    ? 'bg-indigo-400'
-                    : theme.bgType === 'gradient'
-                    ? 'bg-rose-400'
+                    ? 'bg-zinc-200'
                     : 'bg-zinc-400'
                 }`}
               />
@@ -215,41 +119,47 @@ export function HeroLivePreview() {
         })}
       </div>
 
-      {/* Smartphone Device Frame */}
-      <div className="relative w-full max-w-[340px] sm:max-w-[360px] h-[640px] sm:h-[680px] rounded-[2.75rem] p-3 bg-zinc-900 border border-zinc-800 shadow-[0_25px_70px_rgba(0,0,0,0.8)] transition-all">
-        {/* Outer Ring Reflection Accent */}
-        <div className="absolute inset-0 rounded-[2.75rem] border border-white/10 pointer-events-none" />
-
-        {/* Inner Screen Bezel */}
+      {/* Smartphone Device Frame (40px outer - 12px padding = 28px inner) */}
+      <div className="relative w-full max-w-[340px] sm:max-w-[360px] min-h-[640px] rounded-[2.5rem] p-3 bg-zinc-900 border border-zinc-700 shadow-[0_25px_70px_rgba(0,0,0,0.8)]">
         <div
-          className={`relative w-full h-full rounded-[2.25rem] overflow-hidden flex flex-col justify-between p-5 select-none transition-colors duration-500 ${current.bgClass} ${current.fontClass}`}
+          className={`relative w-full min-h-[616px] rounded-[1.75rem] overflow-hidden flex flex-col justify-between p-5 transition-colors duration-300 ${current.bgClass} ${current.fontClass}`}
           style={current.bgStyle}
         >
-          {/* Dynamic Background Shader */}
+          {/* Dynamic Canvas/Gradient Background */}
           {current.bgType === 'aurora' && (
-            <div className="absolute inset-0 pointer-events-none z-0 opacity-80">
-              <AuroraBackground config={{ theme: 0, speed: 1.2 }} />
-            </div>
+            <AuroraBackground config={{ theme: 0, speed: 1.2 }} paused={bgPaused} ignoreReducedMotion={ignoreReducedMotion} />
           )}
           {current.bgType === 'matrix' && (
-            <div className="absolute inset-0 pointer-events-none z-0 opacity-70">
-              <MatrixBackground config={{ color: '#10b981', speed: 1, fontSize: 13 }} />
-            </div>
+            <MatrixBackground config={{ color: '#10b981', speed: 1, fontSize: 13 }} paused={bgPaused} ignoreReducedMotion={ignoreReducedMotion} />
           )}
           {current.bgType === 'stars' && (
-            <div className="absolute inset-0 pointer-events-none z-0 opacity-85">
-              <StarsBackground config={{ starCount: 160, speed: 0.8 }} />
-            </div>
+            <StarsBackground config={{ starCount: 160, speed: 0.8 }} paused={bgPaused} ignoreReducedMotion={ignoreReducedMotion} />
           )}
 
-          {/* Phone Top Notch / Dynamic Island */}
-          <div className="relative z-20 flex items-center justify-between px-2 pt-1 pb-2 text-[11px] text-zinc-400">
+          {/* Scrim for guaranteed AA contrast over dynamic backgrounds */}
+          {current.bgType !== 'solid' && (
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-b from-black/75 via-black/45 to-black/80 pointer-events-none z-[1]"
+            />
+          )}
+
+          {/* Phone Top Bar */}
+          <div className="relative z-20 flex items-center justify-between px-2 pt-1 pb-2 text-xs text-zinc-300">
             <span className="font-semibold text-white">9:41</span>
-            <div className="w-20 h-4 bg-zinc-950/80 backdrop-blur-md rounded-full border border-white/10 flex items-center justify-center gap-1.5">
-              <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              <span className="text-[9px] font-mono text-zinc-300 tracking-tight">live</span>
-            </div>
-            <div className="flex items-center gap-1 text-[10px]">
+            {current.bgType !== 'solid' ? (
+              <button
+                type="button"
+                onClick={toggleBgMotion}
+                aria-pressed={!bgPaused}
+                className="px-3 min-h-8 rounded-full bg-zinc-950/90 border border-zinc-600 text-[11px] font-mono text-zinc-200 hover:text-white hover:border-zinc-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 cursor-pointer"
+              >
+                {bgPaused ? 'Play bg' : 'Pause bg'}
+              </button>
+            ) : (
+              <div className="w-20 h-4 bg-zinc-950 rounded-full border border-zinc-700" aria-hidden="true" />
+            )}
+            <div className="flex items-center gap-1 text-xs" aria-hidden="true">
               <span>5G</span>
               <div className="w-4 h-2 border border-zinc-400 rounded-xs flex items-center p-0.5">
                 <div className="w-full h-full bg-zinc-200 rounded-2xs" />
@@ -259,53 +169,52 @@ export function HeroLivePreview() {
 
           {/* Profile Header & Bio */}
           <div className="relative z-10 flex flex-col items-center text-center mt-2">
-            {/* Custom Domain Badge */}
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-black/40 backdrop-blur-md border border-white/10 text-[11px] text-zinc-300 mb-3">
-              <Globe className="w-3 h-3 text-emerald-400" />
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-zinc-950/90 border border-zinc-600 text-xs text-zinc-200 mb-3">
+              <Globe className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
               <span className="font-mono">{current.domain}</span>
             </div>
 
-            {/* Avatar with Verified Ring */}
             <div className="relative mb-3">
-              <div className={`w-18 h-18 rounded-full flex items-center justify-center text-xl font-bold shadow-xl ${current.avatarBg}`}>
+              <div className={`w-16 h-16 rounded-full flex items-center justify-center text-xl font-bold ${current.avatarBg}`}>
                 {current.avatarInitials}
               </div>
               {current.verified && (
-                <div className="absolute bottom-0 right-0 p-1 bg-zinc-950 rounded-full">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 fill-zinc-950" />
+                <div className="absolute -bottom-0.5 -right-0.5 p-0.5 bg-zinc-950 rounded-full">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400 fill-zinc-950" aria-label="Verified profile" />
                 </div>
               )}
             </div>
 
-            <h3 className="text-lg font-bold text-white tracking-tight flex items-center gap-1.5">
+            <p className="text-lg font-bold text-white tracking-tight">
               {current.name}
-            </h3>
-            <p className="text-xs text-white/70 max-w-[240px] mt-1 leading-relaxed">
+            </p>
+            <p className="text-xs text-zinc-200 max-w-[250px] mt-1 leading-relaxed">
               {current.bio}
             </p>
 
-            {/* Social Icons Dock */}
-            <div className="flex items-center gap-3 mt-3.5 text-white/80">
-              <span className="p-1.5 rounded-full hover:bg-white/10 hover:text-white transition-colors cursor-pointer">
-                <FaXTwitter className="w-3.5 h-3.5" />
-              </span>
-              <span className="p-1.5 rounded-full hover:bg-white/10 hover:text-white transition-colors cursor-pointer">
-                <FaInstagram className="w-3.5 h-3.5" />
-              </span>
-              <span className="p-1.5 rounded-full hover:bg-white/10 hover:text-white transition-colors cursor-pointer">
-                <FaGithub className="w-3.5 h-3.5" />
-              </span>
-              <span className="p-1.5 rounded-full hover:bg-white/10 hover:text-white transition-colors cursor-pointer">
-                <FaSpotify className="w-3.5 h-3.5" />
-              </span>
-              <span className="p-1.5 rounded-full hover:bg-white/10 hover:text-white transition-colors cursor-pointer">
-                <FaYoutube className="w-3.5 h-3.5" />
-              </span>
+            {/* Social Icons Dock (44px touch targets) */}
+            <div className="flex items-center justify-center gap-1.5 mt-3">
+              {SOCIAL_ITEMS.map(({ id, label, Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-label={label}
+                  onClick={() => setSocialNotice(`${current.handle} • ${id} tapped`)}
+                  className="w-11 h-11 rounded-full flex items-center justify-center text-zinc-200 hover:bg-white/15 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 cursor-pointer"
+                >
+                  <Icon className="w-4 h-4" aria-hidden="true" />
+                </button>
+              ))}
             </div>
+            {socialNotice && (
+              <p role="status" className="text-xs font-mono text-emerald-300 mt-1">
+                {socialNotice}
+              </p>
+            )}
           </div>
 
           {/* Links List */}
-          <div className="relative z-10 flex flex-col gap-2.5 my-auto">
+          <div className="relative z-10 flex flex-col gap-2.5 my-4">
             {current.links.map((link) => {
               const clickCount = activeLinkClicks[link.title] || 0
               return (
@@ -313,21 +222,20 @@ export function HeroLivePreview() {
                   key={link.title}
                   type="button"
                   onClick={() => handleLinkClick(link.title)}
-                  className={`group relative w-full p-3.5 text-left flex items-center justify-between transition-all duration-200 active:scale-[0.98] cursor-pointer ${current.buttonClass} ${current.buttonShape}`}
+                  className={`group relative w-full min-h-12 px-3.5 py-2.5 text-left flex items-center justify-between transition-colors active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 cursor-pointer ${current.buttonClass} ${current.buttonShape}`}
                 >
-                  {/* Spotlight label */}
                   {link.isSpotlight && (
-                    <span className="absolute -top-2 right-3 px-2 py-0.5 rounded bg-zinc-900 border border-amber-400/40 text-[9px] font-mono font-semibold text-amber-300 shadow-sm">
+                    <span className="absolute -top-2.5 right-3 px-2 py-0.5 rounded bg-zinc-900 border border-amber-400/60 text-[10px] font-mono font-semibold text-amber-300">
                       Spotlight
                     </span>
                   )}
 
                   <div className="min-w-0 pr-2">
-                    <p className="text-xs font-semibold leading-snug truncate group-hover:text-white transition-colors">
+                    <p className="text-xs font-semibold leading-snug truncate">
                       {link.title}
                     </p>
                     {link.sub && (
-                      <p className="text-[10px] opacity-60 leading-tight truncate mt-0.5">
+                      <p className="text-[11px] text-zinc-300 leading-tight truncate mt-0.5">
                         {link.sub}
                       </p>
                     )}
@@ -335,11 +243,11 @@ export function HeroLivePreview() {
 
                   <div className="shrink-0 flex items-center gap-1.5">
                     {clickCount > 0 && (
-                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                      <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/50 tabular-nums">
                         +{clickCount}
                       </span>
                     )}
-                    <ExternalLink className="w-3.5 h-3.5 opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
+                    <ExternalLink className="w-3.5 h-3.5 text-zinc-300 group-hover:text-white transition-colors" aria-hidden="true" />
                   </div>
                 </button>
               )
@@ -347,16 +255,16 @@ export function HeroLivePreview() {
 
             {/* Rich Media Embed Preview: Audio Player */}
             {current.nowPlaying && (
-              <div className="w-full p-2.5 rounded-xl bg-black/40 backdrop-blur-md border border-white/10 flex items-center justify-between text-white">
+              <div className="w-full p-2.5 rounded-xl bg-zinc-950/90 border border-zinc-600 flex items-center justify-between gap-2 text-white">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-lg bg-emerald-500/20 flex items-center justify-center text-sm shrink-0 border border-emerald-500/30">
-                    {current.nowPlaying.albumArt}
+                  <div className="w-9 h-9 rounded-lg bg-emerald-500/15 flex items-center justify-center shrink-0 border border-emerald-500/40">
+                    <NowPlayingIcon type={current.nowPlaying.icon} />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-[11px] font-semibold truncate leading-tight">
-                      {current.nowPlaying.title}
+                    <p className="text-xs font-semibold truncate leading-tight">
+                      {isPlaying ? `Playing: ${current.nowPlaying.title}` : current.nowPlaying.title}
                     </p>
-                    <p className="text-[9px] text-zinc-300 truncate">
+                    <p className="text-[11px] text-zinc-300 truncate">
                       {current.nowPlaying.artist}
                     </p>
                   </div>
@@ -364,11 +272,12 @@ export function HeroLivePreview() {
 
                 <button
                   type="button"
+                  aria-pressed={isPlaying}
                   onClick={() => setIsPlaying(!isPlaying)}
-                  className="w-7 h-7 rounded-full bg-white text-zinc-950 flex items-center justify-center hover:scale-105 transition-transform shrink-0 cursor-pointer"
+                  className="w-11 h-11 rounded-full bg-white text-zinc-950 flex items-center justify-center hover:bg-zinc-200 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 cursor-pointer"
                   aria-label={isPlaying ? 'Pause preview' : 'Play preview'}
                 >
-                  {isPlaying ? <Pause className="w-3 h-3 fill-current" /> : <Play className="w-3 h-3 fill-current ml-0.5" />}
+                  {isPlaying ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current ml-0.5" />}
                 </button>
               </div>
             )}
@@ -376,20 +285,19 @@ export function HeroLivePreview() {
 
           {/* Phone Bottom Footer Branding */}
           <div className="relative z-10 pt-2 pb-1 text-center">
-            <div className="inline-flex items-center gap-1 text-[10px] font-medium text-white/50 hover:text-white/80 transition-colors">
+            <div className="inline-flex items-center gap-1 text-xs font-medium text-zinc-300">
               <span>powered by</span>
-              <span className="font-bold text-white tracking-wider uppercase text-[9px]">branch</span>
+              <span className="font-bold text-white tracking-wider uppercase text-[11px]">branch</span>
             </div>
-            {/* iOS Home Indicator Bar */}
-            <div className="w-28 h-1 bg-white/30 rounded-full mx-auto mt-2" />
+            <div className="w-28 h-1 bg-white/30 rounded-full mx-auto mt-2" aria-hidden="true" />
           </div>
         </div>
       </div>
 
       {/* Micro instructions under phone */}
-      <p className="text-xs text-zinc-400 mt-4 flex items-center gap-1.5">
-        <Sliders className="w-3.5 h-3.5 text-zinc-300" />
-        <span>Click the presets above to preview different themes and button styles</span>
+      <p className="text-sm text-zinc-300 mt-4 flex items-center gap-2 text-center">
+        <Sliders className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
+        <span>Select a preset above to preview themes and button styles</span>
       </p>
     </div>
   )

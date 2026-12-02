@@ -4,11 +4,46 @@ export const hexColor = z.string().regex(/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/, '
 
 export const bgTypeEnum = z.enum(['solid', 'gradient', 'image', 'video'])
 
-export const buttonShapeEnum = z.enum(['rounded-none', 'rounded-xl', 'rounded-3xl', 'rounded-full', 'rounded-2xl', 'cut-corners', 'leaf', 'hexagon'])
+export const buttonShapeEnum = z.enum(['rounded-none', 'rounded-lg', 'rounded-xl', 'rounded-3xl', 'rounded-full', 'rounded-2xl', 'cut-corners', 'leaf', 'hexagon', 'diamond'])
 
-export const buttonStyleEnum = z.enum(['fill', 'outline', 'soft', 'shadow', 'neumorphism', 'glassmorphism', 'neon', 'brutalism', 'claymorphism'])
+export const buttonStyleEnum = z.enum(['fill', 'outline', 'soft', 'shadow', 'flat', 'neumorphism', 'glassmorphism', 'neon', 'brutalism', 'claymorphism'])
 
 export const fontFamilyEnum = z.enum(['font-sans-theme', 'font-display-theme', 'font-serif-theme', 'font-mono-theme', 'font-handwriting', 'font-comic', 'font-elegant', 'font-pixel', 'font-space', 'font-oswald', 'font-righteous', 'font-dancing'])
+
+const FONT_FAMILY_ALIASES: Record<string, z.infer<typeof fontFamilyEnum>> = {
+  'font-sans': 'font-sans-theme',
+  sans: 'font-sans-theme',
+  'sans-serif': 'font-sans-theme',
+  inter: 'font-sans-theme',
+  'font-display': 'font-display-theme',
+  display: 'font-display-theme',
+  jakarta: 'font-display-theme',
+  'font-serif': 'font-serif-theme',
+  serif: 'font-serif-theme',
+  georgia: 'font-serif-theme',
+  'font-mono': 'font-mono-theme',
+  mono: 'font-mono-theme',
+  monospace: 'font-mono-theme',
+}
+
+/** Normalize legacy or empty DB font_family values into a valid fontFamilyEnum value. */
+export function normalizeFontFamily(value?: string | null): z.infer<typeof fontFamilyEnum> {
+  if (!value) return 'font-sans-theme'
+  const cleaned = value.trim()
+  if (!cleaned) return 'font-sans-theme'
+
+  const validSet = fontFamilyEnum.options as readonly string[]
+  if (validSet.includes(cleaned)) {
+    return cleaned as z.infer<typeof fontFamilyEnum>
+  }
+
+  const lower = cleaned.toLowerCase()
+  if (validSet.includes(lower)) {
+    return lower as z.infer<typeof fontFamilyEnum>
+  }
+
+  return FONT_FAMILY_ALIASES[lower] ?? 'font-sans-theme'
+}
 
 export const iconPositionEnum = z.enum(['left', 'left_far', 'right', 'right_far', 'left_near', 'right_near'])
 
@@ -25,6 +60,8 @@ export const avatarSizeEnum = z.enum(['small', 'medium', 'large'])
 export const layoutTypeEnum = z.enum(['list', 'grid'])
 
 export const linkTypeEnum = z.enum(['link', 'header', 'carousel'])
+
+export const uploadCropTypeEnum = z.enum(['avatar', 'banner', 'bg'])
 
 export const animationEnum = z.enum(['none', 'pulse', 'bounce', 'shake', 'wobble', 'glow'])
 

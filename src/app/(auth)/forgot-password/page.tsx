@@ -2,98 +2,131 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { motion } from 'framer-motion'
+import { AlertCircle, ArrowLeft, CheckCircle2, Loader2 } from 'lucide-react'
 import { forgotPassword } from '@/app/auth/actions'
+import { AuthCard } from '@/components/shared/AuthCard'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { CardContent, CardFooter } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { CardContent, CardFooter } from '@/components/ui/card'
-import { Alert, AlertDescription } from '@/components/ui/alert'
-import { AuthCard } from '@/components/shared/AuthCard'
-import { Loader2, ArrowLeft, CheckCircle2 } from 'lucide-react'
 
 export default function ForgotPasswordPage() {
+  const [email, setEmail] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [sent, setSent] = useState(false)
 
-  async function onSubmit(formData: FormData) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
     setLoading(true)
     setError(null)
-    const result = await forgotPassword(formData)
-    if (result?.error) {
-      setError(result.error)
-      setLoading(false)
-    } else if (result?.success) {
-      setSent(true)
+
+    try {
+      const formData = new FormData(e.currentTarget)
+      const result = await forgotPassword(formData)
+      if (result?.error) {
+        setError(result.error)
+      } else if (result?.success) {
+        setSent(true)
+      }
+    } catch {
+      setError('An unexpected error occurred. Please try again.')
+    } finally {
       setLoading(false)
     }
   }
 
   return (
-    <AuthCard 
-      title="Reset Password" 
-      description={sent ? 'Check your email for the reset link' : "Enter your email and we'll send you a reset link"}
+    <AuthCard
+      title="Reset Password"
+      description={
+        sent
+          ? 'Check your inbox for a password reset link'
+          : "Enter your account email and we'll send a reset link"
+      }
     >
-      <CardContent>
+      <CardContent className="px-6">
         {sent ? (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="flex flex-col items-center gap-4 py-6"
-          >
-            <CheckCircle2 className="w-16 h-16 text-emerald-400" />
-            <p className="text-sm text-zinc-300 text-center max-w-xs">
-              If an account with that email exists, you will receive a password reset link shortly.
+          <div className="flex flex-col items-center gap-4 py-4 text-center">
+            <CheckCircle2 className="w-12 h-12 text-emerald-400" aria-hidden="true" />
+            <p className="text-sm text-zinc-200 max-w-sm leading-relaxed">
+              If an account exists for <span className="font-semibold text-white">{email}</span>, a password reset link is on its way.
             </p>
-          </motion.div>
-        ) : (
-          <form action={onSubmit} className="space-y-4">
-            {error && (
-              <motion.div
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.2 }}
+            <div className="flex flex-col sm:flex-row gap-2.5 w-full pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setSent(false)
+                  setError(null)
+                }}
+                className="flex-1 h-11 rounded-xl bg-zinc-950 border-zinc-500 text-zinc-100 hover:bg-zinc-800 text-sm font-semibold cursor-pointer focus-visible:ring-2 focus-visible:ring-emerald-400"
               >
-                <Alert variant="destructive" className="bg-red-500/10 border-red-500/20 text-red-400 rounded-xl">
-                  <AlertDescription className="text-xs font-semibold">{error}</AlertDescription>
-                </Alert>
-              </motion.div>
+                Try another email
+              </Button>
+              <Link
+                href="/login"
+                className="flex-1 h-11 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 font-semibold text-sm inline-flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+              >
+                Back to login
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {error && (
+              <Alert
+                role="alert"
+                variant="destructive"
+                className="bg-red-500/15 border-red-500/40 text-red-200 rounded-xl flex items-center gap-2"
+              >
+                <AlertCircle className="h-4 w-4 text-red-400 shrink-0" aria-hidden="true" />
+                <AlertDescription className="text-xs font-medium text-red-200">{error}</AlertDescription>
+              </Alert>
             )}
 
             <div className="space-y-1.5">
-              <Label htmlFor="email" className="text-zinc-300 text-xs font-bold uppercase tracking-wider">Email Address</Label>
+              <Label htmlFor="email" className="text-zinc-200 text-sm font-medium">
+                Email address
+              </Label>
               <Input
                 id="email"
                 name="email"
                 type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@example.com"
                 required
-                className="rounded-xl border-white/5 bg-white/[0.03] text-white focus-visible:ring-white/50 placeholder:text-zinc-400 h-12 transition-all duration-300 focus:bg-white/[0.05] hover:bg-white/[0.04]"
+                className="h-12 rounded-xl border-zinc-500 bg-zinc-950 text-sm text-white placeholder:text-zinc-400 focus-visible:ring-2 focus-visible:ring-emerald-400"
               />
             </div>
 
             <Button
               type="submit"
               disabled={loading}
-              className="w-full h-12 rounded-xl bg-white hover:bg-zinc-200 text-black font-extrabold text-base shadow-lg shadow-white/5 hover:shadow-white/10 hover:scale-[1.01] active:scale-[0.99] transition-all border-0 mt-4 cursor-pointer"
+              className="w-full h-12 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 font-semibold text-base transition-colors border-0 mt-2 cursor-pointer disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900"
             >
               {loading ? (
-                <div className="flex items-center justify-center gap-2">
-                  <Loader2 className="h-5 w-5 animate-spin" />
+                <span className="flex items-center justify-center gap-2">
+                  <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
                   <span>Sending...</span>
-                </div>
+                </span>
               ) : (
-                'Send Reset Link'
+                'Send reset link'
               )}
             </Button>
           </form>
         )}
       </CardContent>
 
-      <CardFooter className="flex flex-col items-center border-t border-white/5 bg-black/20 pt-4 pb-8">
-        <Link href="/login" className="inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-zinc-200 transition-colors font-medium">
-          <ArrowLeft className="w-3.5 h-3.5" />
+      <CardFooter className="flex flex-col items-center border-t border-zinc-800 bg-zinc-950/60 py-4 px-6 mt-2">
+        <Link
+          href="/login"
+          className="inline-flex items-center gap-1.5 text-sm text-zinc-200 hover:text-white transition-colors font-medium min-h-11 px-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+        >
+          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
           Back to login
         </Link>
       </CardFooter>

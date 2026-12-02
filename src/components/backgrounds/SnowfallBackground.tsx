@@ -2,9 +2,20 @@
 
 import React, { useEffect, useRef } from 'react'
 import type { AnimationConfig } from '@/types'
+import { usePrefersReducedMotion } from '@/lib/use-reduced-motion'
 
-export default function SnowfallBackground({ config = {} }: { config?: AnimationConfig | null }) {
+export default function SnowfallBackground({
+  config = {},
+  paused = false,
+  ignoreReducedMotion = false,
+}: {
+  config?: AnimationConfig | null
+  paused?: boolean
+  ignoreReducedMotion?: boolean
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const prefersReducedMotion = usePrefersReducedMotion()
+  const isStatic = paused || (!ignoreReducedMotion && prefersReducedMotion)
 
   const flakeCount = typeof config?.flakeCount === 'number' ? config.flakeCount : 100
   const speed = typeof config?.speed === 'number' ? config.speed : 1
@@ -38,20 +49,24 @@ export default function SnowfallBackground({ config = {} }: { config?: Animation
     }
 
     let angle = 0
-    let animationFrameId: number
+    let animationFrameId = 0
 
-    function update() {
+    function drawStaticFrame() {
       if (!ctx || !canvas) return
       ctx.clearRect(0, 0, width, height)
       ctx.fillStyle = 'rgba(255, 255, 255, 0.8)'
       ctx.beginPath()
-
       for (let i = 0; i < flakeCount; i++) {
         const f = flakes[i]
         ctx.moveTo(f.x, f.y)
         ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2, true)
       }
       ctx.fill()
+    }
+
+    function update() {
+      drawStaticFrame()
+      if (isStatic) return
 
       angle += 0.01 * speed
       for (let i = 0; i < flakeCount; i++) {
@@ -92,6 +107,7 @@ export default function SnowfallBackground({ config = {} }: { config?: Animation
         canvas.width = w * dpr
         canvas.height = h * dpr
         ctx.scale(dpr, dpr)
+        if (isStatic) drawStaticFrame()
       }
     })
     resizeObserver.observe(canvas)
@@ -100,7 +116,7 @@ export default function SnowfallBackground({ config = {} }: { config?: Animation
       resizeObserver.disconnect()
       cancelAnimationFrame(animationFrameId)
     }
-  }, [flakeCount, speed, wind])
+  }, [flakeCount, speed, wind, isStatic])
 
   return (
     <div className="absolute inset-0 pointer-events-none z-0 opacity-60">

@@ -1,38 +1,19 @@
 'use client'
 
-import { useState, useCallback } from 'react'
-import { useEffect } from 'react'
+import { useState } from 'react'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { GripVertical, Trash2, Edit2, ExternalLink, Search, Link as LinkIcon, Images } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Switch } from '@/components/ui/switch'
-import { updateLink, deleteLink, applyStylesToAllLinks, getLinkImages } from '@/app/actions/link-actions'
+import { GripVertical, Trash2, Edit2, ExternalLink, Link as LinkIcon, Images, Clock, Heading } from 'lucide-react'
 import { toast } from 'sonner'
-import type { LinkImage } from '@/types'
-import { Card } from '@/components/ui/card'
-import { PlatformPickerDialog } from './PlatformPickerDialog'
-import { getPlatformByName, Platform } from '@/utils/platforms'
-import { usePreviewStore } from '@/lib/preview-store'
 import { useRouter } from 'next/navigation'
-import { LinkCarouselManager } from './LinkCarouselManager'
-import { LinkBasicInputs } from './LinkBasicInputs'
-import { LinkDesignSettings } from './LinkDesignSettings'
-import { LinkScheduleSettings } from './LinkScheduleSettings'
-
-// Helper to format ISO string to datetime-local format
-const formatDateTimeLocal = (isoString?: string) => {
-  if (!isoString) return ''
-  const d = new Date(isoString)
-  if (isNaN(d.getTime())) return ''
-  // Adjust timezone offset to get local time components
-  const offset = d.getTimezoneOffset()
-  const localTime = new Date(d.getTime() - (offset * 60 * 1000))
-  return localTime.toISOString().slice(0, 16)
-}
-
-import { Link } from '@/types'
+import { Button } from '@/components/ui/button'
+import { Switch } from '@/components/ui/switch'
+import { Card } from '@/components/ui/card'
+import { updateLink, deleteLink } from '@/app/actions/link-actions'
+import { getPlatformByName } from '@/utils/platforms'
+import type { Link } from '@/types'
+import { LinkEditForm } from './LinkEditForm'
+import { LinkDeleteOverlay } from './LinkDeleteOverlay'
 
 export function LinkItem({ link }: { link: Link }) {
   const router = useRouter()
@@ -54,176 +35,11 @@ export function LinkItem({ link }: { link: Link }) {
 
   const [isEditing, setIsEditing] = useState(false)
   const [loading, setLoading] = useState(false)
-  const [title, setTitle] = useState(link.title || '')
-  const [url, setUrl] = useState(link.url || '')
-  const [iconPosition, setIconPosition] = useState(link.icon_position || 'left_far')
-  const [isPlatformPickerOpen, setIsPlatformPickerOpen] = useState(false)
-  const [customStyleEnabled, setCustomStyleEnabled] = useState(!!link.bg_color || !!link.text_color || link.bg_opacity !== null)
-  const [bgColor, setBgColor] = useState(link.bg_color || '#ffffff')
-  const [textColor, setTextColor] = useState(link.text_color || '#000000')
-  const [bgOpacity, setBgOpacity] = useState(link.bg_opacity !== null ? link.bg_opacity : 100)
-  const [isActive, setIsActive] = useState(link.is_active)
-  const [showIcon, setShowIcon] = useState(link.show_icon !== false)
-  const [iconColorMode, setIconColorMode] = useState<'original' | 'text' | 'custom'>(
-    !link.icon_color ? 'original' : link.icon_color === 'text' ? 'text' : 'custom'
-  )
-  const [iconColor, setIconColor] = useState(
-    link.icon_color && link.icon_color !== 'text' ? link.icon_color : '#ffffff'
-  )
+  const [toggling, setToggling] = useState(false)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
-  const [scheduleEnabled, setScheduleEnabled] = useState(!!link.valid_from || !!link.valid_until)
-  const [validFrom, setValidFrom] = useState(link.valid_from ? formatDateTimeLocal(link.valid_from) : '')
-  const [validUntil, setValidUntil] = useState(link.valid_until ? formatDateTimeLocal(link.valid_until) : '')
-  const [isEmbed, setIsEmbed] = useState(!!link.is_embed)
-  const [linkType, setLinkType] = useState(link.link_type || 'link')
-  const [thumbnailUrl, setThumbnailUrl] = useState(link.thumbnail_url || '')
-  const [isSpotlight, setIsSpotlight] = useState(!!link.is_spotlight)
-  const [spotlightColor, setSpotlightColor] = useState(link.spotlight_color || '#ec4899')
-  const [animation, setAnimation] = useState(link.animation || 'none')
-  const [isStickyCta, setIsStickyCta] = useState(!!link.is_sticky_cta)
-  const [carouselImages, setCarouselImages] = useState<LinkImage[]>([])
 
-  const getCarouselImages = useCallback(async () => {
-    return await getLinkImages(link.id)
-  }, [link.id])
-
-  useEffect(() => {
-    if (linkType === 'carousel') {
-      getCarouselImages().then(imgs => setCarouselImages(imgs))
-    }
-  }, [link.id, linkType, getCarouselImages])
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setTitle(link.title || '')
-     
-    setUrl(link.url || '')
-     
-    setIconPosition(link.icon_position || 'left_far')
-     
-    setCustomStyleEnabled(!!link.bg_color || !!link.text_color || link.bg_opacity !== null)
-     
-    setBgColor(link.bg_color || '#ffffff')
-     
-    setTextColor(link.text_color || '#000000')
-     
-    setBgOpacity(link.bg_opacity !== null ? link.bg_opacity : 100)
-     
-    setIsActive(link.is_active)
-     
-    setShowIcon(link.show_icon !== false)
-     
-    setIconColorMode(!link.icon_color ? 'original' : link.icon_color === 'text' ? 'text' : 'custom')
-     
-    setIconColor(link.icon_color && link.icon_color !== 'text' ? link.icon_color : '#ffffff')
-     
-    setScheduleEnabled(!!link.valid_from || !!link.valid_until)
-     
-    setValidFrom(link.valid_from ? formatDateTimeLocal(link.valid_from) : '')
-     
-    setValidUntil(link.valid_until ? formatDateTimeLocal(link.valid_until) : '')
-     
-    setIsEmbed(!!link.is_embed)
-     
-    setLinkType(link.link_type || 'link')
-     
-    setThumbnailUrl(link.thumbnail_url || '')
-     
-    setIsSpotlight(!!link.is_spotlight)
-     
-    setSpotlightColor(link.spotlight_color || '#ec4899')
-     
-    setAnimation(link.animation || 'none')
-     
-    setIsStickyCta(!!link.is_sticky_cta)
-  }, [link.title, link.url, link.icon_position, link.bg_color, link.text_color, link.bg_opacity, link.is_active, link.show_icon, link.icon_color, link.valid_from, link.valid_until, link.is_embed, link.link_type, link.thumbnail_url, link.is_spotlight, link.spotlight_color, link.animation, link.is_sticky_cta])
-
-  // Dispatch real-time live preview updates
-  useEffect(() => {
-    if (!isEditing) return
-
-    usePreviewStore.getState().updateLink(link.id, {
-      title,
-      url: linkType === 'header' ? '' : url,
-      icon_position: iconPosition,
-      bg_color: customStyleEnabled ? bgColor : null,
-      text_color: customStyleEnabled ? textColor : null,
-      bg_opacity: customStyleEnabled ? bgOpacity : null,
-      is_active: isActive,
-      show_icon: showIcon,
-      icon_color: customStyleEnabled
-        ? iconColorMode === 'original'
-          ? null
-          : iconColorMode === 'text'
-          ? 'text'
-          : iconColor
-        : null,
-      valid_from: scheduleEnabled && validFrom ? new Date(validFrom).toISOString() : null,
-      valid_until: scheduleEnabled && validUntil ? new Date(validUntil).toISOString() : null,
-      is_embed: isEmbed,
-      link_type: linkType,
-      thumbnail_url: linkType === 'header' ? null : thumbnailUrl,
-      is_spotlight: isSpotlight,
-      spotlight_color: spotlightColor,
-      animation: animation === 'none' ? null : animation,
-      is_sticky_cta: isStickyCta,
-    } as Partial<Link>)
-  }, [title, url, iconPosition, customStyleEnabled, bgColor, textColor, bgOpacity, isActive, showIcon, iconColorMode, iconColor, scheduleEnabled, validFrom, validUntil, isEmbed, isEditing, link.id, linkType, thumbnailUrl, isSpotlight, spotlightColor, animation, isStickyCta, carouselImages])
-
-  const matchedPlatform = getPlatformByName(title)
-  const MatchedIcon = matchedPlatform?.icon
-  
   const displayPlatform = getPlatformByName(link.title)
   const DisplayIcon = displayPlatform?.icon
-
-  async function handleSave(formData: FormData) {
-    setLoading(true)
-    formData.set('is_active', isActive ? 'on' : '')
-    formData.set('show_icon', showIcon ? 'on' : '')
-    formData.set('is_spotlight', isSpotlight ? 'on' : 'off')
-    formData.set('animation', animation === 'none' ? '' : animation)
-    formData.set('spotlight_color', spotlightColor)
-    formData.set('is_sticky_cta', isStickyCta ? 'on' : 'off')
-    
-    const result = await updateLink(link.id, formData)
-    if (result.error) {
-      toast.error(result.error)
-    } else {
-      toast.success('Link updated')
-      setIsEditing(false)
-      router.refresh()
-    }
-    setLoading(false)
-  }
-
-  async function handleApplyToAll() {
-    if (confirm('Apply this custom style (Background, Text Color, Opacity) to all links? This will overwrite individual styles.')) {
-      setLoading(true)
-      const result = await applyStylesToAllLinks(
-        customStyleEnabled ? bgColor : null,
-        customStyleEnabled ? textColor : null,
-        customStyleEnabled ? (bgOpacity as number) : null,
-        customStyleEnabled
-          ? iconColorMode === 'original'
-            ? null
-            : iconColorMode === 'text'
-            ? 'text'
-            : iconColor
-          : null
-      )
-      if (result.error) {
-        toast.error(result.error)
-      } else {
-        toast.success('Style applied to all links!')
-        router.refresh()
-      }
-      setLoading(false)
-    }
-  }
-
-  function handleDelete() {
-    setShowDeleteConfirm(true)
-  }
 
   async function confirmDelete() {
     setLoading(true)
@@ -238,220 +54,32 @@ export function LinkItem({ link }: { link: Link }) {
   }
 
   async function toggleActive(checked: boolean) {
+    if (toggling) return
+    setToggling(true)
     const formData = new FormData()
     formData.append('title', link.title)
     formData.append('url', link.url)
     if (checked) formData.append('is_active', 'on')
-    
+
     const result = await updateLink(link.id, formData)
     if (result.error) {
       toast.error(result.error)
     } else {
       router.refresh()
     }
+    setToggling(false)
   }
 
   if (isEditing) {
     return (
-      <Card ref={setNodeRef} style={style} className="p-5 mb-4 bg-zinc-900/60 border-white/10 shadow-2xl rounded-2xl backdrop-blur-xl relative">
-        <form action={handleSave} className="space-y-4">
-          <input type="hidden" name="link_type" value={linkType} />
-          <input type="hidden" name="is_spotlight" value={isSpotlight ? 'on' : 'off'} />
-          <input type="hidden" name="spotlight_color" value={spotlightColor} />
-          
-          {linkType === 'header' ? (
-            <div className="space-y-3">
-              <span className="text-xs text-white font-bold uppercase tracking-wider block">Section Divider / Header</span>
-              <Input name="title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Header Title (e.g., My Socials, Projects)" required className="font-bold rounded-xl border-white/10 bg-white/5 text-white focus-visible:ring-white h-12" />
-              <input type="hidden" name="url" value="" />
-            </div>
-          ) : linkType === 'carousel' ? (
-            <div className="space-y-4">
-              <span className="text-xs text-white font-bold uppercase tracking-wider block">Image Carousel / Gallery</span>
-              <div className="space-y-3">
-                <Input name="title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Carousel Title (e.g., My Portfolio, Event Photos)" required className="font-bold rounded-xl border-white/10 bg-white/5 text-white focus-visible:ring-white h-12" />
-                <input type="hidden" name="url" value="" />
-              </div>
-              
-              <LinkCarouselManager 
-                linkId={link.id} 
-                carouselImages={carouselImages} 
-                setCarouselImages={setCarouselImages} 
-                router={router} 
-                getCarouselImages={getCarouselImages} 
-              />
-            </div>
-          ) : (
-            <div className="flex gap-4">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setIsPlatformPickerOpen(true)}
-                className="w-14 h-14 shrink-0 rounded-2xl border-white/10 bg-white/5 hover:bg-white/10 hover:border-white/20 p-0 flex items-center justify-center transition-all group shadow-inner mt-1"
-              >
-                {MatchedIcon ? (
-                  <MatchedIcon size={28} color={matchedPlatform?.color} className="group-hover:scale-110 transition-transform" />
-                ) : (
-                  <Search size={24} className="text-zinc-400 group-hover:text-white transition-colors" />
-                )}
-              </Button>
-              <LinkBasicInputs
-                title={title}
-                setTitle={setTitle}
-                url={url}
-                setUrl={setUrl}
-                isEmbed={isEmbed}
-                setIsEmbed={setIsEmbed}
-              />
-            </div>
-          )}
-
-          <LinkDesignSettings
-            linkId={link.id}
-            linkType={linkType}
-            isSpotlight={isSpotlight}
-            setIsSpotlight={setIsSpotlight}
-            spotlightColor={spotlightColor}
-            setSpotlightColor={setSpotlightColor}
-            animation={animation}
-            setAnimation={setAnimation}
-            customStyleEnabled={customStyleEnabled}
-            setCustomStyleEnabled={setCustomStyleEnabled}
-            bgColor={bgColor}
-            setBgColor={setBgColor}
-            textColor={textColor}
-            setTextColor={setTextColor}
-            bgOpacity={bgOpacity as number}
-            setBgOpacity={setBgOpacity}
-            iconColorMode={iconColorMode}
-            setIconColorMode={setIconColorMode}
-            iconColor={iconColor}
-            setIconColor={setIconColor}
-            thumbnailUrl={thumbnailUrl}
-            setThumbnailUrl={setThumbnailUrl}
-            iconPosition={iconPosition}
-            setIconPosition={setIconPosition as (val: string) => void}
-            isStickyCta={isStickyCta}
-            setIsStickyCta={setIsStickyCta}
-            loading={loading}
-            handleApplyToAll={handleApplyToAll}
-          />
-
-          {/* Link Scheduling Section (Link only) */}
-          {linkType === 'link' && (
-            <div className="bg-zinc-950/40 border border-white/5 p-4 rounded-2xl space-y-4">
-              <LinkScheduleSettings
-                scheduleEnabled={scheduleEnabled}
-                setScheduleEnabled={setScheduleEnabled}
-                validFrom={validFrom}
-                setValidFrom={setValidFrom}
-                validUntil={validUntil}
-                setValidUntil={setValidUntil}
-              />
-            </div>
-          )}
-          
-          <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-white/5 mt-4">
-            <div className="flex flex-wrap items-center gap-6">
-              <div className="flex items-center space-x-2">
-                <Switch 
-                  id={`is_active_${link.id}`} 
-                  checked={isActive} 
-                  onCheckedChange={setIsActive} 
-                  className="data-[state=checked]:bg-white" 
-                />
-                <input type="hidden" name="is_active" value={isActive ? 'on' : ''} />
-                <label htmlFor={`is_active_${link.id}`} className="text-sm text-zinc-400">Active</label>
-              </div>
-
-              {linkType === 'link' ? (
-                <>
-                  <div className="flex items-center space-x-2">
-                    <Switch 
-                      id={`show_icon_${link.id}`} 
-                      checked={showIcon} 
-                      onCheckedChange={setShowIcon} 
-                      className="data-[state=checked]:bg-white" 
-                    />
-                    <input type="hidden" name="show_icon" value={showIcon ? 'on' : ''} />
-                    <label htmlFor={`show_icon_${link.id}`} className="text-sm text-zinc-400">Show Logo</label>
-                  </div>
-                  <div className="flex flex-col space-y-1.5">
-                    <span className="text-sm text-zinc-400">Logo Position:</span>
-                    <div className="flex bg-zinc-950 p-1 rounded-xl border border-white/10 w-fit">
-                      <button
-                        type="button"
-                        onClick={() => setIconPosition('left_far')}
-                        className={`px-3 py-1 text-xs font-semibold rounded-lg transition-all ${
-                          iconPosition === 'left_far' || iconPosition === 'left'
-                            ? 'bg-white text-black shadow'
-                            : 'text-zinc-400 hover:text-white'
-                        }`}
-                      >
-                        Left Far
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setIconPosition('left_near')}
-                        className={`px-3 py-1 text-xs font-semibold rounded-lg transition-all ${
-                          iconPosition === 'left_near'
-                            ? 'bg-white text-black shadow'
-                            : 'text-zinc-400 hover:text-white'
-                        }`}
-                      >
-                        Left
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setIconPosition('right_near')}
-                        className={`px-3 py-1 text-xs font-semibold rounded-lg transition-all ${
-                          iconPosition === 'right_near'
-                            ? 'bg-white text-black shadow'
-                            : 'text-zinc-400 hover:text-white'
-                        }`}
-                      >
-                        Right
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setIconPosition('right_far')}
-                        className={`px-3 py-1 text-xs font-semibold rounded-lg transition-all ${
-                          iconPosition === 'right_far' || iconPosition === 'right'
-                            ? 'bg-white text-black shadow'
-                            : 'text-zinc-400 hover:text-white'
-                        }`}
-                      >
-                        Right Far
-                      </button>
-                    </div>
-                    <input type="hidden" name="icon_position" value={iconPosition} />
-                  </div>
-                </>
-              ) : (
-                <>
-                  <input type="hidden" name="show_icon" value="" />
-                  <input type="hidden" name="icon_position" value="" />
-                </>
-              )}
-            </div>
-            <div className="flex gap-2">
-              <Button type="button" variant="ghost" className="text-zinc-400 hover:text-white hover:bg-white/10 rounded-xl" onClick={() => setIsEditing(false)} disabled={loading}>Cancel</Button>
-              <Button type="submit" className="rounded-xl bg-white hover:bg-zinc-200 transition-colors text-black font-bold border-0 h-10 px-5" disabled={loading}>Save</Button>
-            </div>
-          </div>
-        </form>
-
-        <PlatformPickerDialog 
-          isOpen={isPlatformPickerOpen} 
-          onClose={() => setIsPlatformPickerOpen(false)}
-          onSelectPlatform={(p: Platform) => {
-            setTitle(p.name)
-            if (!url || url === 'https://') {
-              setUrl(p.urlPrefix || '')
-            }
-          }}
+      <div ref={setNodeRef} style={style}>
+        <LinkEditForm
+          key={link.id}
+          link={link}
+          onCancel={() => setIsEditing(false)}
+          onSaved={() => setIsEditing(false)}
         />
-      </Card>
+      </div>
     )
   }
 
@@ -464,64 +92,66 @@ export function LinkItem({ link }: { link: Link }) {
   const isCarousel = link.link_type === 'carousel'
 
   return (
-    <Card 
-      ref={setNodeRef} 
-      style={style} 
-      className={`p-4 mb-4 ${isHeader ? 'bg-zinc-900/80 border-white/20 border shadow-md' : isCarousel ? 'bg-zinc-900/80 border-white/20 border shadow-md' : 'bg-zinc-900/40 border-white/10 shadow-lg'} rounded-2xl backdrop-blur-md group hover:border-white/20 transition-all relative flex flex-col sm:flex-row items-stretch sm:items-center gap-4 sm:gap-2`}
+    <Card
+      ref={setNodeRef}
+      style={style}
+      className={`p-4 mb-4 ${
+        isHeader || isCarousel
+          ? 'bg-zinc-900 border-zinc-600'
+          : 'bg-zinc-900 border-white/[0.12]'
+      } border rounded-2xl hover:border-zinc-500 transition-colors relative flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-2`}
     >
       {/* Left side: Drag Handle & Main Content */}
       <div className="flex items-center gap-2 flex-1 min-w-0">
-        {/* Drag Handle */}
-        <div {...attributes} {...listeners} className="cursor-grab text-zinc-500 hover:text-white p-2 -ml-2 transition-colors shrink-0">
-          <GripVertical size={18} />
-        </div>
+        <button
+          type="button"
+          aria-label={`Reorder ${link.title}`}
+          {...attributes}
+          {...listeners}
+          className="cursor-grab active:cursor-grabbing text-zinc-400 hover:text-white w-11 h-11 -ml-2 flex items-center justify-center rounded-xl hover:bg-zinc-800 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+        >
+          <GripVertical size={18} aria-hidden="true" />
+        </button>
 
         {isHeader ? (
-          /* Header Layout */
           <div className="flex items-center gap-3 min-w-0 flex-1 py-1">
-            <div className="flex items-center justify-center w-10 h-10 shrink-0 rounded-xl bg-white/10 border border-white/20">
-              <span className="text-white font-bold text-sm">H</span>
+            <div className="flex items-center justify-center w-11 h-11 shrink-0 rounded-xl bg-zinc-950 border border-zinc-600" aria-hidden="true">
+              <Heading size={18} className="text-emerald-400" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="font-extrabold text-white text-base leading-snug tracking-tight">{link.title}</p>
-              <p className="text-[10px] text-zinc-400 font-bold uppercase tracking-wider mt-0.5 flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-white shrink-0" />
+              <p className="font-bold text-white text-base leading-snug tracking-tight truncate">{link.title}</p>
+              <p className="text-xs text-zinc-300 font-medium uppercase tracking-wider mt-0.5">
                 Section Divider
               </p>
             </div>
           </div>
         ) : isCarousel ? (
-          /* Carousel Layout */
           <div className="flex items-center gap-3 min-w-0 flex-1 py-1">
-            <div className="flex items-center justify-center w-10 h-10 shrink-0 rounded-xl bg-white/10 border border-white/20">
-              <Images size={20} className="text-white" />
+            <div className="flex items-center justify-center w-11 h-11 shrink-0 rounded-xl bg-zinc-950 border border-zinc-600" aria-hidden="true">
+              <Images size={18} className="text-emerald-400" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="font-extrabold text-white text-base leading-snug tracking-tight">{link.title}</p>
-              <p className="text-[10px] text-zinc-400 font-bold uppercase tracking-wider mt-0.5 flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-white shrink-0" />
+              <p className="font-bold text-white text-base leading-snug tracking-tight truncate">{link.title}</p>
+              <p className="text-xs text-zinc-300 font-medium uppercase tracking-wider mt-0.5">
                 Image Carousel / Gallery
               </p>
             </div>
           </div>
         ) : (
-          /* Standard Link Layout */
           <div className="flex items-center gap-3 min-w-0 flex-1">
-            {/* Render Left Far Icon */}
             {isLeftFar && (
-              <div className="flex items-center justify-center w-11 h-11 shrink-0 rounded-xl bg-white/5 border border-white/10 shadow-inner overflow-hidden">
+              <div className="flex items-center justify-center w-11 h-11 shrink-0 rounded-xl bg-zinc-950 border border-zinc-600 overflow-hidden" aria-hidden="true">
                 {link.thumbnail_url ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={link.thumbnail_url} alt="" className="w-full h-full object-cover animate-in fade-in duration-200" />
+                  <img src={link.thumbnail_url} alt="" className="w-full h-full object-cover" />
                 ) : DisplayIcon && link.show_icon !== false ? (
                   <DisplayIcon size={22} color={displayPlatform?.color} />
                 ) : (
-                  <LinkIcon size={18} className="text-zinc-500" />
+                  <LinkIcon size={18} className="text-zinc-400" />
                 )}
               </div>
             )}
 
-            {/* Details */}
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 {isLeftNear && DisplayIcon && link.show_icon !== false && (
@@ -532,30 +162,31 @@ export function LinkItem({ link }: { link: Link }) {
                   <DisplayIcon size={18} color={displayPlatform?.color} className="shrink-0" />
                 )}
               </div>
-              
-              <p className="text-xs text-zinc-400 flex items-center gap-1.5 truncate mt-1">
-                <ExternalLink size={10} className="text-zinc-500 shrink-0" /> 
-                <span className="truncate hover:text-zinc-300 transition-colors">{link.url}</span>
+
+              <p className="text-sm text-zinc-300 flex items-center gap-1.5 truncate mt-0.5">
+                <ExternalLink size={12} className="text-zinc-400 shrink-0" aria-hidden="true" />
+                <span className="truncate">{link.url}</span>
               </p>
-              
+
               {(link.valid_from || link.valid_until) && (
-                <p className="text-[10px] text-white flex items-center gap-1 mt-1.5 font-semibold">
-                  <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-                  Scheduled: {link.valid_from ? new Date(link.valid_from).toLocaleDateString() : 'Always'} - {link.valid_until ? new Date(link.valid_until).toLocaleDateString() : 'Always'}
+                <p className="text-xs text-emerald-400 flex items-center gap-1.5 mt-1 font-medium">
+                  <Clock size={12} className="shrink-0" aria-hidden="true" />
+                  <span>
+                    Scheduled: {link.valid_from ? new Date(link.valid_from).toLocaleDateString('en-US') : 'Always'} - {link.valid_until ? new Date(link.valid_until).toLocaleDateString('en-US') : 'Always'}
+                  </span>
                 </p>
               )}
             </div>
 
-            {/* Render Right Far Icon */}
             {isRightFar && (
-              <div className="flex items-center justify-center w-11 h-11 shrink-0 rounded-xl bg-white/5 border border-white/10 shadow-inner overflow-hidden">
+              <div className="flex items-center justify-center w-11 h-11 shrink-0 rounded-xl bg-zinc-950 border border-zinc-600 overflow-hidden" aria-hidden="true">
                 {link.thumbnail_url ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={link.thumbnail_url} alt="" className="w-full h-full object-cover animate-in fade-in duration-200" />
+                  <img src={link.thumbnail_url} alt="" className="w-full h-full object-cover" />
                 ) : DisplayIcon && link.show_icon !== false ? (
                   <DisplayIcon size={22} color={displayPlatform?.color} />
                 ) : (
-                  <LinkIcon size={18} className="text-zinc-500" />
+                  <LinkIcon size={18} className="text-zinc-400" />
                 )}
               </div>
             )}
@@ -564,73 +195,50 @@ export function LinkItem({ link }: { link: Link }) {
       </div>
 
       {/* Right side: Switch & Actions */}
-      <div className="flex items-center justify-between sm:justify-end gap-3 pt-3 sm:pt-0 border-t sm:border-t-0 border-white/5 sm:ml-4 shrink-0">
-        {/* Toggle Switch */}
+      <div className="flex items-center justify-between sm:justify-end gap-3 pt-3 sm:pt-0 border-t sm:border-t-0 border-white/[0.08] sm:ml-2 shrink-0">
         <div className="flex items-center gap-2">
-          <Switch 
-            checked={link.is_active} 
-            onCheckedChange={toggleActive} 
-            aria-label="Toggle link active state" 
-            className="data-[state=checked]:bg-white" 
+          <Switch
+            checked={link.is_active}
+            disabled={toggling}
+            onCheckedChange={toggleActive}
+            aria-label={`Toggle ${link.title} active state`}
+            className="data-checked:bg-emerald-500 data-unchecked:bg-zinc-700 border-zinc-500"
           />
-          <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider block sm:hidden">Active</span>
+          <span className="text-xs text-zinc-300 font-semibold sm:hidden">Active</span>
         </div>
 
-        {/* Buttons */}
-        <div className="flex items-center gap-1.5">
-          <Button 
-            variant="ghost" 
-            size="icon" 
-            onClick={() => setIsEditing(true)} 
-            className="w-9 h-9 text-zinc-400 hover:text-white hover:bg-white/5 rounded-xl transition-all"
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={`Edit ${link.title}`}
+            onClick={() => setIsEditing(true)}
+            className="w-11 h-11 text-zinc-300 hover:text-white hover:bg-zinc-800 rounded-xl transition-colors focus-visible:ring-2 focus-visible:ring-emerald-400 cursor-pointer"
           >
-            <Edit2 size={16} />
+            <Edit2 size={16} aria-hidden="true" />
           </Button>
-          <Button 
-            variant="ghost" 
-            size="icon" 
-            onClick={handleDelete} 
-            className="w-9 h-9 text-zinc-400 hover:text-red-400 hover:bg-red-500/5 rounded-xl transition-all"
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={`Delete ${link.title}`}
+            onClick={() => setShowDeleteConfirm(true)}
+            className="w-11 h-11 text-zinc-300 hover:text-red-400 hover:bg-red-950/50 rounded-xl transition-colors focus-visible:ring-2 focus-visible:ring-emerald-400 cursor-pointer"
           >
-            <Trash2 size={16} />
+            <Trash2 size={16} aria-hidden="true" />
           </Button>
         </div>
       </div>
 
-      {/* Premium Deletion Confirmation Overlay */}
       {showDeleteConfirm && (
-        <div className="absolute inset-0 z-30 bg-zinc-950/98 backdrop-blur-md rounded-2xl flex items-center justify-between px-5 animate-in fade-in zoom-in-95 duration-200 font-sans-theme">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-red-500/10 flex items-center justify-center border border-red-500/20 shrink-0">
-              <Trash2 className="w-5 h-5 text-red-500" />
-            </div>
-            <div className="min-w-0 text-left">
-              <h4 className="text-white font-bold text-sm leading-snug">{isHeader ? 'Delete Header?' : 'Delete Link?'}</h4>
-              <p className="text-zinc-400 text-xs truncate max-w-[200px] sm:max-w-md mt-0.5">
-                Delete <span className="text-red-400 font-semibold">&ldquo;{link.title}&rdquo;</span> permanently?
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => setShowDeleteConfirm(false)}
-              className="rounded-xl text-zinc-400 hover:text-white hover:bg-white/5 text-xs font-semibold h-9 px-4 transition-colors"
-              disabled={loading}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              onClick={confirmDelete}
-              className="rounded-xl bg-red-500 hover:bg-red-600 text-white text-xs font-bold h-9 px-4 border-0 shadow-lg shadow-red-500/20 transition-all active:scale-95"
-              disabled={loading}
-            >
-              Delete
-            </Button>
-          </div>
-        </div>
+        <LinkDeleteOverlay
+          title={link.title}
+          isHeader={isHeader}
+          loading={loading}
+          onCancel={() => setShowDeleteConfirm(false)}
+          onConfirm={confirmDelete}
+        />
       )}
     </Card>
   )

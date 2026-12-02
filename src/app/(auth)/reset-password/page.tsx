@@ -1,89 +1,143 @@
 'use client'
 
 import { useState } from 'react'
-import { motion } from 'framer-motion'
+import Link from 'next/link'
+import { AlertCircle, ArrowLeft, Loader2 } from 'lucide-react'
 import { resetPassword } from '@/app/auth/actions'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { CardContent } from '@/components/ui/card'
-import { Alert, AlertDescription } from '@/components/ui/alert'
 import { AuthCard } from '@/components/shared/AuthCard'
-import { Loader2, Eye, EyeOff } from 'lucide-react'
+import { PasswordInput } from '@/components/shared/PasswordInput'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import { CardContent, CardFooter } from '@/components/ui/card'
+import { Label } from '@/components/ui/label'
 
 export default function ResetPasswordPage() {
+  const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
-  const [showPassword, setShowPassword] = useState(false)
 
-  async function onSubmit(formData: FormData) {
+  const passwordMatch = confirmPassword === '' || password === confirmPassword
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    if (password !== confirmPassword) {
+      setError('Passwords do not match')
+      return
+    }
     setLoading(true)
     setError(null)
-    const result = await resetPassword(formData)
-    if (result?.error) {
-      setError(result.error)
+
+    try {
+      const formData = new FormData(e.currentTarget)
+      const result = await resetPassword(formData)
+      if (result?.error) {
+        setError(result.error)
+        setLoading(false)
+      }
+    } catch (err: unknown) {
+      if (
+        err instanceof Error &&
+        (err.message.includes('NEXT_REDIRECT') ||
+          (err as { digest?: string }).digest?.startsWith('NEXT_REDIRECT'))
+      ) {
+        return
+      }
+      setError('An unexpected error occurred. Please request a new reset link.')
       setLoading(false)
     }
   }
 
   return (
-    <AuthCard title="New Password" description="Enter your new password below">
-      <CardContent>
-        <form action={onSubmit} className="space-y-4">
+    <AuthCard title="New Password" description="Choose a new password for your account">
+      <CardContent className="px-6">
+        <form onSubmit={handleSubmit} className="space-y-4">
           {error && (
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.2 }}
+            <Alert
+              role="alert"
+              variant="destructive"
+              className="bg-red-500/15 border-red-500/40 text-red-200 rounded-xl flex items-center gap-2"
             >
-              <Alert variant="destructive" className="bg-red-500/10 border-red-500/20 text-red-400 rounded-xl">
-                <AlertDescription className="text-xs font-semibold">{error}</AlertDescription>
-              </Alert>
-            </motion.div>
+              <AlertCircle className="h-4 w-4 text-red-400 shrink-0" aria-hidden="true" />
+              <AlertDescription className="text-xs font-medium text-red-200">{error}</AlertDescription>
+            </Alert>
           )}
 
           <div className="space-y-1.5">
-            <Label htmlFor="password" className="text-zinc-300 text-xs font-bold uppercase tracking-wider">New Password</Label>
-            <div className="relative">
-              <Input
-                id="password"
-                name="password"
-                type={showPassword ? "text" : "password"}
-                required
-                minLength={6}
-                placeholder="Min. 6 characters"
-                className="rounded-xl border-white/5 bg-white/[0.03] text-white focus-visible:ring-white/50 placeholder:text-zinc-400 h-12 pr-12 transition-all duration-300 focus:bg-white/[0.05] hover:bg-white/[0.04]"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white transition-colors focus:outline-none"
+            <Label htmlFor="password" className="text-zinc-200 text-sm font-medium">
+              New password
+            </Label>
+            <PasswordInput
+              id="password"
+              name="password"
+              autoComplete="new-password"
+              placeholder="Min. 6 characters"
+              required
+              minLength={6}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              showPassword={showPassword}
+              onToggleShow={() => setShowPassword((prev) => !prev)}
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="confirmNewPassword" className="text-zinc-200 text-sm font-medium">
+              Confirm new password
+            </Label>
+            <PasswordInput
+              id="confirmNewPassword"
+              name="confirmNewPassword"
+              autoComplete="new-password"
+              placeholder="Re-enter your new password"
+              required
+              minLength={6}
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              showPassword={showPassword}
+              onToggleShow={() => setShowPassword((prev) => !prev)}
+              ariaInvalid={!passwordMatch}
+              ariaDescribedBy={!passwordMatch ? 'reset-confirm-error' : undefined}
+            />
+            {!passwordMatch && (
+              <p
+                id="reset-confirm-error"
+                role="alert"
+                className="text-red-300 text-xs font-medium flex items-center gap-1.5 pt-0.5"
               >
-                {showPassword ? (
-                  <EyeOff className="h-5 w-5" />
-                ) : (
-                  <Eye className="h-5 w-5" />
-                )}
-              </button>
-            </div>
+                <AlertCircle className="h-3.5 w-3.5 text-red-400 shrink-0" aria-hidden="true" />
+                Passwords do not match
+              </p>
+            )}
           </div>
 
           <Button
             type="submit"
             disabled={loading}
-            className="w-full h-12 rounded-xl bg-white hover:bg-zinc-200 text-black font-extrabold text-base shadow-lg shadow-white/5 hover:shadow-white/10 hover:scale-[1.01] active:scale-[0.99] transition-all border-0 mt-4 cursor-pointer"
+            className="w-full h-12 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 font-semibold text-base transition-colors border-0 mt-2 cursor-pointer disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900"
           >
             {loading ? (
-              <div className="flex items-center justify-center gap-2">
-                <Loader2 className="h-5 w-5 animate-spin" />
+              <span className="flex items-center justify-center gap-2">
+                <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
                 <span>Resetting...</span>
-              </div>
+              </span>
             ) : (
-              'Reset Password'
+              'Reset password'
             )}
           </Button>
         </form>
       </CardContent>
+
+      <CardFooter className="flex flex-col items-center border-t border-zinc-800 bg-zinc-950/60 py-4 px-6 mt-2">
+        <Link
+          href="/login"
+          className="inline-flex items-center gap-1.5 text-sm text-zinc-200 hover:text-white transition-colors font-medium min-h-11 px-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+        >
+          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+          Back to login
+        </Link>
+      </CardFooter>
     </AuthCard>
   )
 }

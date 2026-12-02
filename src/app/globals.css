@@ -9,7 +9,9 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
+  --font-serif: var(--font-elegant);
   --font-heading: var(--font-display);
+  --font-display: var(--font-display);
   --font-handwriting: var(--font-handwriting);
   --font-comic: var(--font-comic);
   --font-elegant: var(--font-elegant);
@@ -168,6 +170,7 @@
   }
   html {
     @apply font-sans;
+    scroll-padding-top: 5rem;
   }
   button, [role="button"], summary {
     cursor: pointer;
@@ -398,4 +401,18 @@
           drop-shadow(1px -1px 0 var(--theme-color)) 
           drop-shadow(-1px 1px 0 var(--theme-color)) 
           drop-shadow(0 0 20px var(--theme-color));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse-slow,
+  .animate-bounce-slow,
+  .animate-shake-quick,
+  .animate-wobble-quick,
+  .animate-glow-pulse,
+  .hover-pulse-effect:hover,
+  .hover-wobble-effect:hover,
+  .hover-shine-effect::before,
+  .hover-glitch-effect:hover {
+    animation: none !important;
+  }
 }

@@ -6,7 +6,8 @@ import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { SelectableGrid } from '@/components/shared/SelectableGrid'
-import { Sparkles, Image as ImageIcon, Sliders, AlignCenter, AlignLeft, AlignRight, LayoutGrid, Palette } from 'lucide-react'
+import { Sparkles, Image as ImageIcon, AlignCenter, AlignLeft, AlignRight, LayoutGrid, Palette } from 'lucide-react'
+import { AvatarCustomizationFields } from './AvatarCustomizationFields'
 
 interface AdvancedAppearanceSectionProps {
   bannerUrl: string
@@ -48,30 +49,6 @@ const layoutItems = [
   { val: 'grid', label: 'Grid 2-Column', icon: LayoutGrid },
 ]
 
-const avatarShapeItems = [
-  { val: 'circle', label: 'Circle' },
-  { val: 'rounded', label: 'Square' },
-  { val: 'hexagon', label: 'Hexagon' },
-]
-
-const avatarFrameItems = [
-  { val: 'none', label: 'None' },
-  { val: 'gradient-ring', label: 'Gradient' },
-  { val: 'neon-glow', label: 'Neon' },
-]
-
-const avatarSizeItems = [
-  { val: 'small', label: 'Small' },
-  { val: 'medium', label: 'Medium' },
-  { val: 'large', label: 'Large' },
-]
-
-const spacingItems = [
-  { val: 'compact', label: 'Compact' },
-  { val: 'normal', label: 'Normal' },
-  { val: 'relaxed', label: 'Relaxed' },
-]
-
 const socialStyleItems = [
   { val: 'circle', label: 'Circle' },
   { val: 'outline', label: 'Outline' },
@@ -104,41 +81,41 @@ export function AdvancedAppearanceSection({
   return (
     <>
       {/* Layout & Hero Banner */}
-      <div className="space-y-4 pt-6 border-t border-white/5 animate-in fade-in duration-300">
-        <h3 className="text-sm font-bold text-zinc-300 flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-white" /> Layout & Hero Banner
+      <div className="space-y-4 pt-6 border-t border-white/[0.1]">
+        <h3 className="text-sm font-bold text-zinc-200 flex items-center gap-2">
+          <Sparkles className="w-4 h-4 text-emerald-400" aria-hidden="true" />
+          <span>Layout & Hero Banner</span>
         </h3>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label className="text-zinc-400 text-xs">Hero Banner Image (Rasio 3:1)</Label>
-            <div className="flex items-center gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="space-y-2 sm:col-span-2">
+            <span className="text-zinc-200 text-xs font-semibold block">Hero Banner Image (3:1 Ratio)</span>
+            <div className="flex flex-wrap items-center gap-3">
               <Button
                 type="button"
+                variant="outline"
                 onClick={() => {
                   setCropType('banner')
                   bannerInputRef.current?.click()
                 }}
-                className="bg-white/5 border border-white/10 hover:bg-white/10 text-white rounded-xl text-xs h-10 px-4 flex items-center gap-2"
+                className="bg-zinc-900 border border-zinc-500 hover:bg-zinc-800 text-white rounded-xl text-sm font-semibold h-11 px-4 flex items-center gap-2 cursor-pointer focus-visible:ring-2 focus-visible:ring-emerald-400"
               >
-                <ImageIcon className="w-4 h-4 text-zinc-400" />
-                {bannerUrl ? 'Change Banner' : 'Upload Banner'}
+                <ImageIcon className="w-4 h-4 text-zinc-300" aria-hidden="true" />
+                <span>{bannerUrl ? 'Change Banner' : 'Upload Banner'}</span>
               </Button>
               {bannerUrl && (
                 <Button
                   type="button"
-                  variant="destructive"
-                  onClick={() => {
-                    setBannerUrl('')
-                  }}
-                  className="bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 rounded-xl text-xs h-10 px-3"
+                  variant="outline"
+                  onClick={() => setBannerUrl('')}
+                  className="bg-red-950/50 hover:bg-red-950/80 text-red-200 border border-red-500/60 rounded-xl text-sm font-semibold h-11 px-4 cursor-pointer focus-visible:ring-2 focus-visible:ring-emerald-400"
                 >
-                  Delete
+                  Delete Banner
                 </Button>
               )}
             </div>
             {bannerUrl && (
-              <div className="w-full aspect-[3/1] rounded-xl overflow-hidden border border-white/10 mt-2 relative">
+              <div className="w-full max-w-md aspect-[3/1] rounded-xl overflow-hidden border border-zinc-600 mt-2 relative">
                 <Image src={bannerUrl} alt="Banner preview" fill className="object-cover" sizes="(max-width: 768px) 100vw, 400px" />
               </div>
             )}
@@ -151,158 +128,97 @@ export function AdvancedAppearanceSection({
             />
           </div>
 
-          <div className="space-y-2">
-            <Label className="text-zinc-400 text-xs">Content Alignment</Label>
+          <fieldset className="space-y-2">
+            <legend className="text-zinc-200 text-xs font-semibold">Content Alignment</legend>
             <SelectableGrid
+              ariaLabel="Content Alignment"
               items={alignItems}
               value={profileAlign}
               onChange={setProfileAlign}
               columns={3}
             />
-          </div>
+          </fieldset>
 
-          <div className="space-y-2">
-            <Label className="text-zinc-400 text-xs">Link Layout Type</Label>
+          <fieldset className="space-y-2">
+            <legend className="text-zinc-200 text-xs font-semibold">Link Layout Type</legend>
             <SelectableGrid
+              ariaLabel="Link Layout Type"
               items={layoutItems}
               value={layoutType}
               onChange={setLayoutType}
               columns={2}
             />
-          </div>
+          </fieldset>
         </div>
       </div>
 
       {/* Avatar & Spacing Controls */}
-      <div className="space-y-4 pt-6 border-t border-white/5 animate-in fade-in duration-300">
-        <h3 className="text-sm font-bold text-zinc-300 flex items-center gap-2">
-          <Sliders className="w-4 h-4 text-white" /> Spacing & Custom Elements
-        </h3>
-
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div className="space-y-2">
-            <Label className="text-zinc-400 text-xs">Avatar Shape</Label>
-            <SelectableGrid
-              items={avatarShapeItems}
-              value={avatarShape}
-              onChange={setAvatarShape}
-              columns={3}
-              itemHeight="sm"
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label className="text-zinc-400 text-xs">Avatar Frame</Label>
-            <SelectableGrid
-              items={avatarFrameItems}
-              value={avatarFrame}
-              onChange={setAvatarFrame}
-              columns={3}
-              itemHeight="sm"
-            />
-
-            {avatarFrame !== 'none' && (
-              <div className="mt-3 space-y-2 animate-in fade-in zoom-in duration-300">
-                <Label className="text-zinc-400 text-[10px] uppercase tracking-wider">Frame Colors</Label>
-                <div className="flex items-center gap-2">
-                  <div className="flex-1 flex flex-col gap-1">
-                    <Label className="text-zinc-500 text-[9px]">Color 1</Label>
-                    <div className="relative">
-                      <input
-                        type="color"
-                        value={avatarFrameConfig?.color1 || (avatarFrame === 'gradient-ring' ? '#ffffff' : '#e4e4e7')}
-                        onChange={(e) => setAvatarFrameConfig({ ...avatarFrameConfig, color1: e.target.value })}
-                        className="w-full h-8 rounded-lg cursor-pointer bg-zinc-800 border border-white/10 p-0"
-                      />
-                    </div>
-                  </div>
-                  {avatarFrame === 'gradient-ring' && (
-                    <div className="flex-1 flex flex-col gap-1">
-                      <Label className="text-zinc-500 text-[9px]">Color 2</Label>
-                      <div className="relative">
-                        <input
-                          type="color"
-                          value={avatarFrameConfig?.color2 || '#71717a'}
-                          onChange={(e) => setAvatarFrameConfig({ ...avatarFrameConfig, color2: e.target.value })}
-                          className="w-full h-8 rounded-lg cursor-pointer bg-zinc-800 border border-white/10 p-0"
-                        />
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <Label className="text-zinc-400 text-xs">Avatar Size</Label>
-            <SelectableGrid
-              items={avatarSizeItems}
-              value={avatarSize}
-              onChange={setAvatarSize}
-              columns={3}
-              itemHeight="sm"
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label className="text-zinc-400 text-xs">Link Spacing</Label>
-            <SelectableGrid
-              items={spacingItems}
-              value={linkSpacing}
-              onChange={setLinkSpacing}
-              columns={3}
-              itemHeight="sm"
-            />
-          </div>
-        </div>
-      </div>
+      <AvatarCustomizationFields
+        avatarShape={avatarShape}
+        setAvatarShape={setAvatarShape}
+        avatarFrame={avatarFrame}
+        setAvatarFrame={setAvatarFrame}
+        avatarFrameConfig={avatarFrameConfig}
+        setAvatarFrameConfig={setAvatarFrameConfig}
+        avatarSize={avatarSize}
+        setAvatarSize={setAvatarSize}
+        linkSpacing={linkSpacing}
+        setLinkSpacing={setLinkSpacing}
+      />
 
       {/* Global Colors & Icon Styles */}
-      <div className="space-y-4 pt-6 border-t border-white/5 animate-in fade-in duration-300">
-        <h3 className="text-sm font-bold text-zinc-300 flex items-center gap-2">
-          <Palette className="w-4 h-4 text-white" /> Global Colors & Icon Styles
+      <div className="space-y-4 pt-6 border-t border-white/[0.1]">
+        <h3 className="text-sm font-bold text-zinc-200 flex items-center gap-2">
+          <Palette className="w-4 h-4 text-emerald-400" aria-hidden="true" />
+          <span>Global Colors & Icon Styles</span>
         </h3>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-2">
-            <Label className="text-zinc-400 text-xs">Profile Text Color (Global Text Color)</Label>
+            <Label htmlFor="global-text-color-input" className="text-zinc-200 text-xs font-semibold">
+              Profile Text Color
+            </Label>
             <div className="flex gap-2">
-              <div
+              <button
+                type="button"
+                aria-label="Open profile text color picker"
                 onClick={() => setIsTextColorPickerOpen(true)}
-                className="w-12 h-12 rounded-xl border-2 border-white/15 cursor-pointer shadow-inner shrink-0 transition-transform hover:scale-105"
+                className="w-11 h-11 rounded-xl border-2 border-zinc-400 cursor-pointer shrink-0 transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
                 style={{ backgroundColor: textColor }}
               />
               <Input
+                id="global-text-color-input"
                 value={textColor}
                 onChange={(e) => setTextColor(e.target.value)}
                 placeholder="#ffffff"
-                className="rounded-xl border-white/10 bg-white/5 text-white focus-visible:ring-white h-12"
+                className="rounded-xl border-zinc-500 bg-zinc-900 text-white placeholder:text-zinc-400 focus-visible:ring-2 focus-visible:ring-emerald-400 h-11 text-sm font-mono"
               />
             </div>
           </div>
 
-          <div className="space-y-2">
-            <Label className="text-zinc-400 text-xs">Social Icon Border Style</Label>
+          <fieldset className="space-y-2">
+            <legend className="text-zinc-200 text-xs font-semibold">Social Links Placement</legend>
             <SelectableGrid
-              items={socialStyleItems}
-              value={socialStyle}
-              onChange={setSocialStyle}
-              columns={4}
-              itemHeight="sm"
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label className="text-zinc-400 text-xs">Social Links Placement</Label>
-            <SelectableGrid
+              ariaLabel="Social Links Placement"
               items={placementItems}
               value={socialPlacement}
               onChange={setSocialPlacement}
               columns={2}
               itemHeight="sm"
             />
-          </div>
+          </fieldset>
+
+          <fieldset className="space-y-2 sm:col-span-2">
+            <legend className="text-zinc-200 text-xs font-semibold">Social Icon Border Style</legend>
+            <SelectableGrid
+              ariaLabel="Social Icon Border Style"
+              items={socialStyleItems}
+              value={socialStyle}
+              onChange={setSocialStyle}
+              columns={4}
+              itemHeight="sm"
+            />
+          </fieldset>
         </div>
       </div>
     </>

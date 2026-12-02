@@ -41,7 +41,7 @@ const styleItems = [
   { val: 'soft', label: 'Soft' },
   { val: 'shadow', label: 'Shadow' },
   { val: 'neumorphism', label: 'Neumorphism' },
-  { val: 'glassmorphism', label: 'Glassmorphism' },
+  { val: 'glassmorphism', label: 'Frosted Glass' },
   { val: 'neon', label: 'Neon Glow' },
   { val: 'brutalism', label: 'Brutalism' },
   { val: 'claymorphism', label: 'Claymorphism' },
@@ -85,45 +85,57 @@ export function ButtonFontSection({
 }: ButtonFontSectionProps) {
   return (
     <>
-      <div className="space-y-6 pt-6 border-t border-white/5">
-        <div className="space-y-3">
-          <Label className="text-zinc-300 font-bold text-sm">Button Shapes</Label>
+      <div className="space-y-6 pt-6 border-t border-white/[0.1]">
+        <fieldset className="space-y-3">
+          <legend className="text-zinc-200 font-semibold text-sm">Button Shapes</legend>
           <SelectableGrid
+            ariaLabel="Button Shapes"
             items={shapeItems}
             value={buttonShape}
             onChange={setButtonShape}
             columns={4}
             name="button_shape"
           />
-        </div>
+        </fieldset>
 
-        <div className="space-y-3">
-          <Label className="text-zinc-300 font-bold text-sm">Button Styles</Label>
+        <fieldset className="space-y-3">
+          <legend className="text-zinc-200 font-semibold text-sm">Button Styles</legend>
           <SelectableGrid
+            ariaLabel="Button Styles"
             items={styleItems}
             value={buttonStyle}
             onChange={setButtonStyle}
             columns={4}
             name="button_style"
           />
-        </div>
+        </fieldset>
 
-        <div className="space-y-3 pt-4 border-t border-white/5">
-          <Label className="text-zinc-300 font-bold text-sm flex items-center justify-between">
-            <span>Glassmorphism Container Theme</span>
+        <div className="space-y-3 pt-4 border-t border-white/[0.1]">
+          <div className="flex items-center justify-between gap-4">
+            <Label htmlFor="glass_theme_switch" className="text-zinc-200 font-semibold text-sm cursor-pointer">
+              Frosted Container Theme
+            </Label>
             <Switch
+              id="glass_theme_switch"
               checked={themeStyle === 'glass'}
               onCheckedChange={(checked) => setThemeStyle(checked ? 'glass' : 'solid')}
+              className="data-checked:bg-emerald-500 data-unchecked:bg-zinc-700 border-zinc-500"
             />
-          </Label>
-          <p className="text-xs text-zinc-500">Enable frosted glass effect for links and containers. Works best with image backgrounds.</p>
+          </div>
+          <p className="text-xs sm:text-sm text-zinc-300">
+            Enable a translucent frosted container behind profile links. Works best over custom background images.
+          </p>
           <input type="hidden" name="theme_style" value={themeStyle} />
 
           {themeStyle === 'glass' && (
-            <div className="space-y-6 pt-4 px-4 pb-2 bg-white/5 rounded-xl border border-white/10 animate-in fade-in slide-in-from-top-2 duration-300">
-              <div className="space-y-4">
-                <Label className="text-zinc-300 text-xs">Glass Blur Effect ({glassBlur[0]}px)</Label>
+            <div className="space-y-5 p-4 bg-zinc-900 rounded-xl border border-zinc-600">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label className="text-zinc-200 text-xs font-semibold">Container Blur Effect</Label>
+                  <span className="text-xs font-mono text-white tabular-nums">{glassBlur[0]}px</span>
+                </div>
                 <Slider
+                  aria-label="Container Blur Effect"
                   value={glassBlur}
                   onValueChange={(val) => setGlassBlur(Array.isArray(val) ? val : [val])}
                   max={50}
@@ -131,9 +143,13 @@ export function ButtonFontSection({
                   className="w-full [&_[role=slider]]:bg-white"
                 />
               </div>
-              <div className="space-y-4">
-                <Label className="text-zinc-300 text-xs">Glass Background Opacity ({glassOpacity[0]}%)</Label>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label className="text-zinc-200 text-xs font-semibold">Container Background Opacity</Label>
+                  <span className="text-xs font-mono text-white tabular-nums">{glassOpacity[0]}%</span>
+                </div>
                 <Slider
+                  aria-label="Container Background Opacity"
                   value={glassOpacity}
                   onValueChange={(val) => setGlassOpacity(Array.isArray(val) ? val : [val])}
                   max={100}
@@ -145,32 +161,40 @@ export function ButtonFontSection({
           )}
         </div>
 
-        <div className="space-y-3 pt-4 border-t border-white/5">
-          <Label className="text-zinc-300 font-bold text-sm flex items-center justify-between">
-            <span>Force Lock Theme</span>
+        <div className="space-y-2 pt-4 border-t border-white/[0.1]">
+          <div className="flex items-center justify-between gap-4">
+            <Label htmlFor="theme_lock_switch" className="text-zinc-200 font-semibold text-sm cursor-pointer">
+              Force Lock Theme
+            </Label>
             <Switch
+              id="theme_lock_switch"
               checked={themeLock}
               onCheckedChange={(checked) => setThemeLock(checked)}
+              className="data-checked:bg-emerald-500 data-unchecked:bg-zinc-700 border-zinc-500"
             />
-          </Label>
-          <p className="text-xs text-zinc-500">If enabled, visitors will NOT be able to toggle Dark/Light mode on your public profile. It will lock to your exact custom styling.</p>
+          </div>
+          <p className="text-xs sm:text-sm text-zinc-300">
+            Keep your exact custom styling fixed so visitors cannot toggle dark or light mode on your public profile.
+          </p>
           <input type="hidden" name="theme_lock" value={themeLock ? 'true' : 'false'} />
         </div>
 
-        <div className="space-y-3 pt-4 border-t border-white/5">
-          <Label className="text-zinc-300 font-bold text-sm">Button Hover Animation</Label>
+        <fieldset className="space-y-3 pt-4 border-t border-white/[0.1]">
+          <legend className="text-zinc-200 font-semibold text-sm">Button Hover Animation</legend>
           <SelectableGrid
+            ariaLabel="Button Hover Animation"
             items={hoverItems}
             value={buttonHoverEffect}
             onChange={setButtonHoverEffect}
             columns={4}
           />
-        </div>
+        </fieldset>
       </div>
 
-      <div className="space-y-3 pt-4 border-t border-white/5">
-        <Label className="text-zinc-300 font-bold text-sm">Font Styles</Label>
+      <fieldset className="space-y-3 pt-4 border-t border-white/[0.1]">
+        <legend className="text-zinc-200 font-semibold text-sm">Font Styles</legend>
         <SelectableGrid
+          ariaLabel="Font Styles"
           items={fontItems}
           value={fontFamily}
           onChange={setFontFamily}
@@ -178,7 +202,7 @@ export function ButtonFontSection({
           itemHeight="lg"
           name="font_family"
         />
-      </div>
+      </fieldset>
     </>
   )
 }

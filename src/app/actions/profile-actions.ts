@@ -2,8 +2,17 @@
 
 import { requireAuth } from '@/utils/supabase/server'
 import { revalidatePath } from 'next/cache'
-import { updateAppearanceSchema, updateProfileInfoSchema, updateSocialLinksSchema, updateSettingsSchema } from '@/lib/validations'
+import {
+  updateAppearanceSchema,
+  updateProfileInfoSchema,
+  updateSocialLinksSchema,
+  updateSettingsSchema,
+  normalizeFontFamily,
+  usernameSchema,
+} from '@/lib/validations'
+import { checkRateLimit } from '@/lib/rate-limiter'
 import { formDataToObject } from '@/lib/formdata-utils'
+import type { Theme } from '@/types'
 
 export async function getProfile() {
   const { supabase, user } = await requireAuth()
@@ -31,6 +40,7 @@ export async function updateAppearance(formData: FormData) {
     theme_lock: v => v === 'true',
     bg_animation_config: v => v ? JSON.parse(v) : null,
     avatar_frame_config: v => v ? JSON.parse(v) : null,
+    font_family: v => normalizeFontFamily(v),
     bg_image_url: v => v || null,
     banner_url: v => v || null,
     bg_video_url: v => v || null,
@@ -69,7 +79,6 @@ export async function updateProfileInfo(formData: FormData) {
 
   const username = (formData.get('username') as string || '').toLowerCase().trim()
 
-  // Validate username with Zod
   const validated = updateProfileInfoSchema.safeParse({
     full_name: formData.get('full_name') as string || null,
     bio: formData.get('bio') as string || null,
@@ -83,13 +92,12 @@ export async function updateProfileInfo(formData: FormData) {
 
   const { full_name, bio, avatar_url } = validated.data
 
-  // Uniqueness check
   if (username) {
     const { data: existingUser } = await supabase
       .from('profiles')
       .select('id')
       .eq('username', username)
-      .not('id', 'eq', user.id) // exclude current user
+      .not('id', 'eq', user.id)
       .maybeSingle()
 
     if (existingUser) {
@@ -126,7 +134,6 @@ export async function updateSocialLinks(socialLinks: Record<string, string>) {
     return { error: validated.error.issues[0].message }
   }
 
-  // Clean empty links so we don't save blank strings
   const cleanedSocials: Record<string, string> = {}
   Object.keys(validated.data).forEach(key => {
     if (validated.data[key]?.trim()) {
@@ -154,20 +161,6 @@ export async function updateSocialLinks(socialLinks: Record<string, string>) {
 export async function updateBranding(showBranding: boolean) {
   const { supabase, user } = await requireAuth()
   if (!user) return { error: 'Unauthorized' }
-
-  if (!showBranding) {
-    const { data: profile, error: fetchError } = await supabase
-      .from('profiles')
-      .select('plan')
-      .eq('id', user.id)
-      .single()
-
-    if (fetchError) return { error: fetchError.message }
-
-    if (profile?.plan !== 'premium') {
-      return { error: 'Only premium plan users can hide branding. Upgrade your plan to unlock this feature.' }
-    }
-  }
 
   const { error } = await supabase
     .from('profiles')
@@ -209,7 +202,6 @@ export async function updateSettings(formData: FormData) {
     return { error: validated.error.issues[0].message }
   }
 
-  // If custom_domain changed, reset verification
   const { data: existingProfile } = await supabase
     .from('profiles')
     .select('custom_domain')
@@ -234,4 +226,56 @@ export async function updateSettings(formData: FormData) {
   revalidatePath('/dashboard')
   revalidatePath('/[username]', 'page')
   return { success: true }
+}
+
+export async function checkUsernameAvailability(rawUsername: string): Promise<{
+  status: 'available' | 'taken' | 'invalid' | 'error'
+}> {
+  const { supabase, user } = await requireAuth()
+  if (!user) return { status: 'error' }
+
+  const limit = checkRateLimit(`username-check:${user.id}`, {
+    maxRequests: 30,
+    windowMs: 60_000,
+  })
+  if (!limit.allowed) {
+    return { status: 'error' }
+  }
+
+  const candidate = rawUsername.trim().toLowerCase()
+  const parsed = usernameSchema.safeParse(candidate)
+  if (!parsed.success) {
+    return { status: 'invalid' }
+  }
+
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('id')
+    .eq('username', parsed.data)
+    .neq('id', user.id)
+    .maybeSingle()
+
+  if (error) {
+    console.error('Error checking username availability:', error)
+    return { status: 'error' }
+  }
+
+  return { status: data ? 'taken' : 'available' }
+}
+
+export async function getThemes(): Promise<{ data: Theme[]; error?: string }> {
+  const { supabase, user } = await requireAuth()
+  if (!user) return { data: [], error: 'Unauthorized' }
+
+  const { data, error } = await supabase
+    .from('themes')
+    .select('*')
+    .order('name', { ascending: true })
+
+  if (error) {
+    console.error('Error fetching themes:', error)
+    return { data: [], error: 'Failed to load themes gallery.' }
+  }
+
+  return { data: (data ?? []) as Theme[] }
 }

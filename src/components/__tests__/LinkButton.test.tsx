@@ -97,4 +97,19 @@ describe('LinkButton', () => {
     expect(fetchSpy).not.toHaveBeenCalled()
     fetchSpy.mockRestore()
   })
+
+  it.each(['cut-corners', 'hexagon', 'diamond'] as const)(
+    'renders crisp vector outline overlay for %s shape',
+    (shape) => {
+      render(
+        <LinkButton
+          link={baseLink}
+          profileId="profile-1"
+          profile={{ ...baseProfile, button_shape: shape, button_style: 'outline' }}
+        />
+      )
+      const borderOverlay = document.querySelector(`[data-shape-border="${shape}"]`)
+      expect(borderOverlay).not.toBeNull()
+    }
+  )
 })

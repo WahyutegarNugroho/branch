@@ -14,19 +14,19 @@ interface EmptyStateProps {
 
 export function EmptyState({ icon, title, description, action, className }: EmptyStateProps) {
   return (
-    <div className={cn('flex flex-col items-center justify-center py-12 px-4', className)}>
-      <div className="w-12 h-12 rounded-2xl bg-zinc-900/60 border border-white/10 flex items-center justify-center mb-4">
-        {icon || <Inbox className="w-6 h-6 text-zinc-500" />}
+    <div className={cn('flex flex-col items-center justify-center py-10 px-4', className)}>
+      <div className="w-12 h-12 rounded-xl bg-zinc-950 border border-zinc-600 flex items-center justify-center mb-4" aria-hidden="true">
+        {icon || <Inbox className="w-6 h-6 text-zinc-300" />}
       </div>
-      <p className="text-sm font-semibold text-zinc-400 mb-1">{title}</p>
+      <p className="text-base font-semibold text-zinc-200 mb-1 text-center">{title}</p>
       {description && (
-        <p className="text-xs text-zinc-600 text-center max-w-[220px] mb-4">{description}</p>
+        <p className="text-sm text-zinc-300 text-center max-w-[300px] mb-4 leading-relaxed">{description}</p>
       )}
       {action && (
         <button
           type="button"
           onClick={action.onClick}
-          className="text-xs font-bold text-white hover:text-zinc-300 transition-colors"
+          className="min-h-11 px-4 rounded-xl bg-zinc-950 border border-zinc-500 text-sm font-semibold text-white hover:bg-zinc-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 cursor-pointer"
         >
           {action.label}
         </button>

@@ -1,105 +1,94 @@
 ## Overview
 
-Branch presents itself as a premium, highly-focused digital identity platform through a sophisticated **Dark SaaS Aesthetic**. The design abandons bright, distracting colors in favor of a monochromatic, high-contrast palette that feels sleek, professional, and intentional.
+**Design Read:** SaaS marketing landing page for creators and developers, in a dark monochrome + emerald accent visual language, **Dial: ENERGY 2 / RHYTHM 2 / MOTION 2**.
 
-The homepage opens with a stark, commanding hero section against a true dark background (`#09090b`), decorated only by extremely subtle light flares (blur bubbles) and a faint gradient grid. The primary call-to-action is a solid white button (`bg-white` with `text-black`), providing the highest possible contrast without relying on neon colors.
+Branch presents itself as a focused digital identity platform through a **Dark SaaS Aesthetic** built on a high-contrast zinc monochrome base paired with **emerald (`#10b981` / `emerald-400`)** as the single deliberate brand accent.
 
-Below the hero, the page maintains a strict section-by-section layout separated by ultra-thin, low-opacity white borders (`border-white/5`). Visual interest is created through structural layout rather than color, utilizing dark glassmorphism (translucent backgrounds with blur) for bento box statistics, and clean, abstract representations of UI elements.
+The homepage opens with a left-aligned hero and username claim form paired with an interactive smartphone preview against a solid dark canvas (`#09090b`), without decorative blur blobs or background grids. Primary calls-to-action use high-contrast solid white buttons (`bg-white` with `text-zinc-950`), while emerald marks active states, verification checks, analytics series, and keyboard focus rings.
+
+Below the hero, sections vary in composition (asymmetric hero split, full-width interactive analytics showcase, asymmetric canvas/operations split, interactive style sandbox, solid-surface comparison table, accessible FAQ accordion, and final CTA) separated by subtle horizontal borders.
 
 **Key Characteristics:**
-- **True Dark Canvas**: Dominant use of `#09090b` (zinc-950/black) for the main background.
-- **Monochromatic Accents**: Reliance on white and various shades of zinc (zinc-100 to zinc-900) instead of bright brand colors.
-- **High-Contrast CTAs**: Solid white buttons for primary actions, ensuring they stand out against the dark canvas.
-- **Dark Glassmorphism**: Use of `bg-zinc-900/30` or similar with backdrop blur for cards and bento boxes.
-- **Ultra-Thin Borders**: Extensive use of `border-white/5` or `border-white/10` to define shapes and sections without adding visual weight.
-- **Sleek Geometry**: Large border radii (`rounded-2xl` and `rounded-3xl`) for cards, combined with sharp typography.
+- **True Dark Canvas**: Dominant `#09090b` (`zinc-950`) page surface with `#18181b` (`zinc-900`) elevated panels.
+- **Monochrome Base + One Deliberate Accent**: Zinc/white monochrome structure with **Emerald (`emerald-400` / `emerald-500`)** reserved for focus indicators, verification marks, active states, and data visualization highlights.
+- **High-Contrast CTAs**: Solid white primary buttons (`bg-white text-zinc-950`) and bordered dark secondary buttons (`bg-zinc-950 border-zinc-500 text-zinc-100`).
+- **Restrained Glassmorphism (Dose Cap)**: Backdrop blur (`backdrop-blur-xl`) is restricted to the sticky navigation bar and mobile drawer overlay; content cards and data tables use solid surfaces (`bg-zinc-900` / `bg-zinc-950`).
+- **Accessible Borders & Contrast**: Interactive control borders use `border-zinc-500` (`>= 3:1` non-text contrast against `#09090b`), placeholders use `zinc-400` (`>= 4.5:1`), and animated previews include dark scrims plus pause controls.
+- **Consistent Geometry**: `rounded-xl` for inputs/buttons, `rounded-2xl` for outer cards/sections, and `rounded-[2.5rem]` / `rounded-[1.75rem]` for the hero smartphone frame.
+
+---
 
 ## Colors
 
 ### Surface & Background
-- **Canvas Dark** (`#09090b`): The absolute baseline background for the page.
-- **Surface Deep** (`bg-zinc-950`): For deep containers like the smartphone mockup.
-- **Surface Mid** (`bg-zinc-900` / `bg-zinc-900/50`): For feature cards and bento boxes.
-- **Surface Light** (`bg-zinc-800`): For hover states on cards or secondary elements.
+- **Canvas Dark (`#09090b` / `bg-zinc-950`)**: Baseline page background and inset boxes.
+- **Surface Card (`#18181b` / `bg-zinc-900`)**: Feature containers, studio panels, comparison table, and final CTA card.
+- **Surface Hover (`#27272a` / `bg-zinc-800`)**: Interactive hover states on dark controls.
 
 ### Text & Ink
-- **Text Primary** (`text-white` / `text-zinc-100`): Main headlines, active button text, and critical data points.
-- **Text Secondary** (`text-zinc-400`): Body paragraphs, subtitles, and less critical UI text.
-- **Text Muted** (`text-zinc-500` / `text-zinc-600`): Placeholder text, footer links, and minor labels.
-- **Text Inverse** (`text-black`): Used exclusively on solid white primary buttons for maximum contrast.
+- **Text Primary (`text-white` / `text-zinc-100`)**: Headlines, primary labels, active data figures (`tabular-nums`).
+- **Text Secondary (`text-zinc-300`)**: Body paragraphs, subtitles, support copy, and navigation links.
+- **Text Muted (`text-zinc-400`)**: Placeholders, secondary metadata, and footer legal notes (minimum `>= 4.5:1` on dark surfaces).
+- **Text Inverse (`text-zinc-950`)**: Used on solid white (`bg-white`) and emerald (`bg-emerald-500`) primary controls.
 
-### Accents & Borders
-- **Border Subtle** (`border-white/5`): Used for large section dividers and subtle card outlines.
-- **Border Strong** (`border-white/10` / `border-white/20`): Used for inputs, interactive cards, and active states.
-- **Glow/Flare**: Very subtle white/zinc radial gradients used in the background to prevent absolute flatness.
+### Brand Accent & Semantic Borders
+- **Primary Accent (`emerald-400` `#34d399` / `emerald-500` `#10b981`)**: Focus rings (`focus-visible:ring-emerald-400`), verification icons, chart stroke/area (`#10b981`), highlighted comparison column, and active preset states.
+- **Interactive Control Border (`border-zinc-500`)**: Required minimum contrast (`>= 3:1`) for inputs, toggles, and outlined buttons.
+- **Structural Divider (`border-white/[0.12]`)**: Section horizontal separators and outer card boundaries.
+
+---
 
 ## Typography
 
-### Font Family
-**Inter** (or similar clean sans-serif) is the primary typeface, chosen for its legibility and modern geometric feel.
+### Font Families
+- **Inter (`--font-sans`)**: Primary UI and body typeface.
+- **Outfit (`--font-heading`)**: Display and section headings.
+- **JetBrains Mono (`--font-mono`)**: Domain prefixes, telemetry badges, and technical tags.
+- **Space Grotesk (`--font-space`) & Playfair Display (`--font-elegant`)**: Loaded in root layout for the Interactive Studio preview switcher.
 
-### Hierarchy
-- **Hero Display**: 5xl to 7xl (up to 80px), font-bold, tight tracking (`tracking-tighter`), tight leading (`leading-[1.05]`).
-- **Section Headlines**: 3xl to 5xl, font-bold, tight tracking.
-- **Card Titles**: xl to 2xl, font-bold.
-- **Body Text**: lg to xl, font-medium, relaxed leading (`leading-relaxed`), typically `text-zinc-400`.
-- **UI Elements (Buttons/Inputs)**: text-sm to text-base, font-semibold or font-bold.
+### Hierarchy & Scale
+- **Hero Display (`<h1>`)**: `text-4xl sm:text-5xl lg:text-6xl`, `font-extrabold`, `tracking-tight`, `leading-none`, `mb-8` (`32px`).
+- **Section Headlines (`<h2>`)**: `text-3xl sm:text-4xl lg:text-5xl`, `font-bold`, `tracking-tight`, `leading-none`, `mb-8` (`32px`).
+- **Card Titles (`<h3>`)**: `text-lg sm:text-2xl`, `font-bold`.
+- **Body & Primary Actions**: `text-base` (`16px` minimum) for paragraphs, FAQ questions, and primary button labels.
+- **Support Copy**: `text-sm` (`14px` minimum) for descriptions, notes, and footer text.
+
+---
 
 ## Layout & Structure
 
-### Section Rhythm
-The landing page relies on distinct horizontal bands (sections) separated by a subtle bottom border (`border-b border-white/5`).
+### Content Width & Rhythm
+- **Canonical Container**: `max-w-7xl` (`1280px`) shared across navbar, sections, and footer (`max-w-6xl` / `max-w-5xl` / `max-w-3xl` only for focused table/CTA/FAQ reading columns).
+- **Sticky Navbar Clearance**: `scroll-padding-top: 5rem` on `html`, `scroll-mt-20` on anchored sections, and `lg:pt-24` (`96px`) top padding on the hero section.
+- **Responsive Section Padding**: `py-12 md:py-20 lg:py-28` so mobile viewports stay compact without tall empty gaps.
 
-1. **Hero**: Left-aligned text + input form, right-aligned large smartphone mockup.
-2. **Features (Alternating)**: Zig-zag layout. Text on one side, abstract visual/mockup on the other.
-3. **Analytics (Bento)**: A prominent grid of dark glassmorphic cards displaying statistics.
-4. **FAQ**: Centered title with an accordion list of questions.
-5. **Pre-Footer CTA**: Centered, massive call-to-action to claim a username.
-6. **Footer**: 4-column structured grid.
+### Section Flow
+1. **Hero (`#demo`)**: Left-aligned copy, `branch.bio/` claim form, 4-item highlight strip; right-aligned interactive smartphone preview with theme presets, contrast scrim, and pause control.
+2. **Features (`#features`)**: Full-width interactive first-party analytics showcase (clearly labeled `Sample Data`), followed by an asymmetric 7/5 split for 6 Canvas 2D/CSS background effects (with Pause/Resume toggle) and Media/Domain/Scheduling cards.
+3. **Style Preview (`#studio`)**: Fieldset/legend controls (shape, font, button colors, highlight effect) paired with an interactive live card preview.
+4. **Comparison (`#compare`)**: Solid-surface feature table highlighting Branch with emerald column framing.
+5. **FAQ (`#faq`)**: Accessible `<details>`/`<summary>` accordions with 44px+ click targets.
+6. **Final CTA & Footer**: Clean conversion banner and 4-zone footer including Privacy Policy (`/privacy`) and Terms of Service (`/terms`).
 
-## Elevation & Depth
+---
 
-Unlike light mode designs that rely heavily on drop shadows, the Dark SaaS aesthetic creates depth through borders, subtle lighting, and opacity.
+## Motion & Accessibility
 
-- **Level 0 (Flat)**: `bg-[#09090b]` with no border (Base Canvas).
-- **Level 1 (Card)**: `bg-zinc-900/30` or `bg-zinc-900/50` + `border-white/5` + `backdrop-blur`. Used for standard bento boxes and FAQ items.
-- **Level 2 (Interactive)**: Adds `hover:border-white/10` or `hover:bg-zinc-800` to indicate clickability.
-- **Level 3 (Mockup/Hero)**: Complex styling with thick dark borders (e.g., `border-[6px] border-zinc-800`), deep shadows (`shadow-2xl`), and internal glow effects.
+- **Reduced Motion**: All 6 background components (`AuroraBackground`, `MatrixBackground`, `ParticlesBackground`, `SnowfallBackground`, `StarsBackground`, `ConfettiBackground`), `PageTransition`, and CSS utility animations respect `prefers-reduced-motion: reduce`, and animated previews provide explicit Pause/Resume buttons.
+- **Keyboard & Focus**: Includes a `"Skip to main content"` link, logical heading outline (`h1` -> `h2` -> `h3`), native `<button>`/`<a>`/`<fieldset>` semantics, Escape-closable mobile drawer with focus restoration, and visible `focus-visible:ring-2 focus-visible:ring-emerald-400` rings on every control.
+- **Touch Targets**: Interactive controls maintain `>= 44x44px` (`h-11`/`w-11`/`min-h-11`) hit areas on mobile.
 
-## Shapes & Radii
-
-- **Inputs & Buttons**: `rounded-lg` or `rounded-xl`. Sleek but approachable.
-- **Feature Cards**: `rounded-2xl`.
-- **Large Mockups (Hero)**: `rounded-[2.5rem]` (40px) to mimic modern hardware devices.
-- **Avatars/Icons**: `rounded-full` or slightly rounded squares (`rounded-xl`).
-
-## Components
-
-### Buttons
-- **Primary Button**: `bg-white text-black font-bold rounded-xl`. The highest contrast element on the screen. Hover state is `bg-zinc-200`.
-- **Secondary Button**: `bg-zinc-800 text-white font-semibold border border-white/10 rounded-lg`. Hover state is `bg-zinc-700`.
-
-### Inputs
-- **Inline Claim Form**: A composite component featuring a `bg-zinc-900/50` container, `border-white/10`, a static prefix ("branch.bio/"), and a transparent text input, paired immediately with a Primary Button.
-
-### Cards
-- **Bento Stat Card**: `bg-zinc-900/80 border border-white/5 rounded-[2rem] backdrop-blur-sm p-6 or p-8`. Features large white numbers and zinc-400 labels.
-- **Abstract Feature Card**: Smaller floating cards used for visual flair in the "Share Anywhere" section (`bg-zinc-900 border-white/5 rounded-2xl`).
-
-### Navigation
-- **Top Nav**: Transparent or very subtle dark background. Minimalist links (`text-zinc-400 hover:text-white`).
-- **Footer**: Highly structured 4-column layout on a solid dark background, separated from the main content by a border.
+---
 
 ## Do's and Don'ts
 
 ### Do
-- **Do** rely on contrast (white on black) for primary actions.
-- **Do** use extremely subtle borders (`border-white/5`) to delineate sections.
-- **Do** use dark glassmorphism (translucent zinc backgrounds with blur) for cards to create depth.
-- **Do** keep typography sharp, bold, and tightly tracked for headlines.
-- **Do** ensure generous padding inside and between sections to maintain a premium feel.
+- **Do** use `bg-white text-zinc-950` for primary CTAs and `emerald-400` / `emerald-500` as the single accent for focus rings, active highlights, and verification states.
+- **Do** enforce `>= 4.5:1` text contrast and `>= 3:1` control border contrast (`border-zinc-500`) on dark surfaces.
+- **Do** keep animated Canvas/CSS backgrounds controllable via `prefers-reduced-motion` and explicit Pause toggles.
+- **Do** label demo analytics metrics as `Sample Data` and state only verifiable product capabilities.
 
 ### Don't
-- **Don't** use bright brand colors (neon green, bright purple) for backgrounds or primary elements. Keep them restricted to very specific, small accents if absolutely necessary, but prefer monochrome.
-- **Don't** use thick borders or heavy drop shadows. Depth is achieved via lighting and borders.
-- **Don't** use pill-shaped (`rounded-full`) buttons for primary CTAs; stick to `rounded-lg` or `rounded-xl` for a more structural, software-like feel.
+- **Don't** introduce off-palette accent hues (such as indigo, purple, or neon gradients) into landing UI chrome.
+- **Don't** place `backdrop-blur` on content cards or data tables; reserve blur for the sticky navigation overlay.
+- **Don't** ship decorative pulsing status dots, literal Unicode emojis as UI icons, or `cursor-pointer` elements without real behavior.

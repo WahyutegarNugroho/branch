@@ -29,12 +29,16 @@ const EMPTY_RESPONSE = {
   topCities: [] as Array<{ name: string; count: number }>,
   utmCampaigns: [] as Array<{ name: string; views: number; clicks: number }>,
   rawRecords: [] as Array<Record<string, string>>,
+  error: undefined as string | undefined,
 }
 
 export async function getAnalyticsStats(days?: number, startDate?: string, endDate?: string) {
   const parsed = analyticsStatsQuerySchema.safeParse({ days, startDate, endDate })
   if (!parsed.success) {
-    return EMPTY_RESPONSE
+    return {
+      ...EMPTY_RESPONSE,
+      error: parsed.error.issues[0]?.message ?? 'Invalid analytics filter parameters.',
+    }
   }
 
   const { supabase, user } = await requireAuth()
@@ -48,11 +52,34 @@ export async function getAnalyticsStats(days?: number, startDate?: string, endDa
     ? new Date(parsed.data.endDate + 'T23:59:59.999Z').toISOString()
     : undefined
 
-  // 2. Count views and clicks separately (no row fetch)
+  // 2. Count views and clicks separately (no row fetch, consistent date bounds)
+  let viewsCountQuery = supabase
+    .from('analytics')
+    .select('*', { count: 'exact', head: true })
+    .eq('profile_id', user.id)
+    .is('link_id', null)
+    .gte('created_at', dateGte)
+  let clicksCountQuery = supabase
+    .from('analytics')
+    .select('*', { count: 'exact', head: true })
+    .eq('profile_id', user.id)
+    .not('link_id', 'is', null)
+    .gte('created_at', dateGte)
+
+  if (dateLte) {
+    viewsCountQuery = viewsCountQuery.lte('created_at', dateLte)
+    clicksCountQuery = clicksCountQuery.lte('created_at', dateLte)
+  }
+
   const [viewsResult, clicksResult] = await Promise.all([
-    supabase.from('analytics').select('*', { count: 'exact', head: true }).eq('profile_id', user.id).is('link_id', null).gte('created_at', dateGte) as unknown as Promise<{ count: number }>,
-    supabase.from('analytics').select('*', { count: 'exact', head: true }).eq('profile_id', user.id).not('link_id', 'is', null).gte('created_at', dateGte) as unknown as Promise<{ count: number }>,
+    viewsCountQuery as unknown as Promise<{ count: number | null; error: unknown }>,
+    clicksCountQuery as unknown as Promise<{ count: number | null; error: unknown }>,
   ])
+
+  if (viewsResult.error || clicksResult.error) {
+    console.error('Error counting analytics:', viewsResult.error ?? clicksResult.error)
+    return { ...EMPTY_RESPONSE, error: 'Failed to load analytics totals.' }
+  }
 
   const views = viewsResult.count ?? 0
   const clicks = clicksResult.count ?? 0
@@ -69,20 +96,24 @@ export async function getAnalyticsStats(days?: number, startDate?: string, endDa
   if (dateLte) query = query.lte('created_at', dateLte)
   const { data, error } = await query as { data: AnalyticsRow[] | null; error: unknown }
 
-  const rows = (data ?? []) as AnalyticsRow[]
-  if (error || rows.length === 0) {
+  if (error) {
     console.error('Error fetching analytics:', error)
+    return { ...EMPTY_RESPONSE, error: 'Failed to load analytics data.' }
+  }
+
+  const rows = (data ?? []) as AnalyticsRow[]
+  if (rows.length === 0) {
     return EMPTY_RESPONSE
   }
 
   // 4. Chart data
   let start = new Date()
   let end = new Date()
-  if (startDate && endDate) {
-    start = new Date(startDate)
-    end = new Date(endDate)
+  if (parsed.data.startDate && parsed.data.endDate) {
+    start = new Date(parsed.data.startDate)
+    end = new Date(parsed.data.endDate)
   } else {
-    const daysCount = days || 7
+    const daysCount = parsed.data.days || 7
     start.setDate(end.getDate() - (daysCount - 1))
   }
 
@@ -226,5 +257,5 @@ export async function getAnalyticsStats(days?: number, startDate?: string, endDa
     utm_campaign: item.utm_campaign || '',
   }))
 
-  return { views, clicks, ctr, chartData, linkClicks, topReferrers, devices, topCountries, topCities, utmCampaigns, rawRecords }
+  return { views, clicks, ctr, chartData, linkClicks, topReferrers, devices, topCountries, topCities, utmCampaigns, rawRecords, error: undefined }
 }

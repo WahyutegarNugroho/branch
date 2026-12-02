@@ -5,21 +5,13 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { hexToRgb, rgbToHex } from '@/lib/color-utils'
+import {
+  ColorStop,
+  OpacityStop,
+  parseGradient,
+  generateGradient
+} from '@/lib/gradient-utils'
 import { ColorPickerDialog } from './ColorPickerDialog'
-
-interface Stop {
-  id: string
-  position: number
-}
-
-interface ColorStop extends Stop {
-  color: string
-}
-
-interface OpacityStop extends Stop {
-  opacity: number
-}
 
 interface GradientPickerDialogProps {
   isOpen: boolean
@@ -28,137 +20,17 @@ interface GradientPickerDialogProps {
   onSelectGradient: (gradient: string) => void
 }
 
-function parseGradient(gradientStr: string) {
-  let colorStops: ColorStop[] = [
-    { id: 'c1', color: '#000000', position: 0 },
-    { id: 'c2', color: '#ffffff', position: 100 }
-  ]
-  let opacityStops: OpacityStop[] = [
-    { id: 'o1', opacity: 1, position: 0 },
-    { id: 'o2', opacity: 1, position: 100 }
-  ]
-  let angle = 90 // Photoshop 90deg is straight UP
-
-  if (!gradientStr || !gradientStr.includes('gradient')) {
-    return { colorStops, opacityStops, angle }
-  }
-
-  try {
-    const angleMatch = gradientStr.match(/linear-gradient\(([\d.-]+)deg/)
-    if (angleMatch) {
-      const cssAngle = parseFloat(angleMatch[1])
-      let psAngle = (90 - cssAngle) % 360
-      if (psAngle < -180) psAngle += 360
-      if (psAngle > 180) psAngle -= 360
-      angle = psAngle
-    }
-
-    const stopRegex = /(rgba?\([^)]+\)|#[a-fA-F0-9]+)\s+(\d+)%/g
-    let match
-    const extractedColorStops: ColorStop[] = []
-    const extractedOpacityStops: OpacityStop[] = []
-    let idCounter = 0
-
-    while ((match = stopRegex.exec(gradientStr)) !== null) {
-      const colorPart = match[1]
-      const pos = parseFloat(match[2])
-      idCounter++
-      
-      let hex = '#000000'
-      let op = 1
-
-      if (colorPart.startsWith('#')) {
-        hex = colorPart
-      } else if (colorPart.startsWith('rgba')) {
-        const rgbaMatch = colorPart.match(/rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*([\d.]+)\s*\)/)
-        if (rgbaMatch) {
-          hex = rgbToHex(parseInt(rgbaMatch[1]), parseInt(rgbaMatch[2]), parseInt(rgbaMatch[3]))
-          op = parseFloat(rgbaMatch[4])
-        }
-      } else if (colorPart.startsWith('rgb')) {
-        const rgbMatch = colorPart.match(/rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)/)
-        if (rgbMatch) {
-          hex = rgbToHex(parseInt(rgbMatch[1]), parseInt(rgbMatch[2]), parseInt(rgbMatch[3]))
-        }
-      }
-
-      extractedColorStops.push({ id: `c_${idCounter}`, color: hex, position: pos })
-      extractedOpacityStops.push({ id: `o_${idCounter}`, opacity: op, position: pos })
-    }
-
-    if (extractedColorStops.length > 0) {
-      colorStops = extractedColorStops
-      opacityStops = extractedOpacityStops
-    }
-  } catch {
-    // Ignore, use defaults
-  }
-
-  return { colorStops, opacityStops, angle }
-}
-
-function generateGradient(colorStops: ColorStop[], opacityStops: OpacityStop[], angle: number) {
-  const cStops = [...colorStops].sort((a, b) => a.position - b.position)
-  const oStops = [...opacityStops].sort((a, b) => a.position - b.position)
-
-  const positions = Array.from(new Set([...cStops.map(s => s.position), ...oStops.map(s => s.position)])).sort((a, b) => a - b)
-
-  const getColorAt = (pos: number) => {
-    if (cStops.length === 0) return { r: 0, g: 0, b: 0 }
-    if (pos <= cStops[0].position) return hexToRgb(cStops[0].color)
-    if (pos >= cStops[cStops.length - 1].position) return hexToRgb(cStops[cStops.length - 1].color)
-    
-    let left = cStops[0], right = cStops[cStops.length - 1]
-    for (let i = 0; i < cStops.length - 1; i++) {
-      if (pos >= cStops[i].position && pos <= cStops[i+1].position) {
-        left = cStops[i]
-        right = cStops[i+1]
-        break
-      }
-    }
-    const ratio = right.position === left.position ? 0 : (pos - left.position) / (right.position - left.position)
-    const rgbL = hexToRgb(left.color)
-    const rgbR = hexToRgb(right.color)
-    return {
-      r: Math.round(rgbL.r + (rgbR.r - rgbL.r) * ratio),
-      g: Math.round(rgbL.g + (rgbR.g - rgbL.g) * ratio),
-      b: Math.round(rgbL.b + (rgbR.b - rgbL.b) * ratio)
-    }
-  }
-
-  const getOpacityAt = (pos: number) => {
-    if (oStops.length === 0) return 1
-    if (pos <= oStops[0].position) return oStops[0].opacity
-    if (pos >= oStops[oStops.length - 1].position) return oStops[oStops.length - 1].opacity
-    
-    let left = oStops[0], right = oStops[oStops.length - 1]
-    for (let i = 0; i < oStops.length - 1; i++) {
-      if (pos >= oStops[i].position && pos <= oStops[i+1].position) {
-        left = oStops[i]
-        right = oStops[i+1]
-        break
-      }
-    }
-    const ratio = right.position === left.position ? 0 : (pos - left.position) / (right.position - left.position)
-    return left.opacity + (right.opacity - left.opacity) * ratio
-  }
-
-  const cssStops = positions.map(pos => {
-    const c = getColorAt(pos)
-    const o = getOpacityAt(pos)
-    return `rgba(${c.r}, ${c.g}, ${c.b}, ${o}) ${pos}%`
-  })
-
-  const cssAngle = (90 - angle) % 360
-  return `linear-gradient(${cssAngle}deg, ${cssStops.join(', ')})`
-}
-
-export function GradientPickerDialog({ isOpen, onClose, initialGradient, onSelectGradient }: GradientPickerDialogProps) {
+export function GradientPickerDialog({
+  isOpen,
+  onClose,
+  initialGradient,
+  onSelectGradient
+}: GradientPickerDialogProps) {
   const [colorStops, setColorStops] = useState<ColorStop[]>([])
   const [opacityStops, setOpacityStops] = useState<OpacityStop[]>([])
   const [angle, setAngle] = useState(90)
-  const [activeStop, setActiveStop] = useState<{ type: 'color' | 'opacity', id: string } | null>(null)
-  
+  const [activeStop, setActiveStop] = useState<{ type: 'color' | 'opacity'; id: string } | null>(null)
+
   const [isColorPickerOpen, setIsColorPickerOpen] = useState(false)
   const [pickerInitialColor, setPickerInitialColor] = useState('#ffffff')
 
@@ -203,19 +75,16 @@ export function GradientPickerDialog({ isOpen, onClose, initialGradient, onSelec
       const parsed = parseGradient(initialGradient)
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setColorStops(parsed.colorStops)
-       
       setOpacityStops(parsed.opacityStops)
-       
       setAngle(parsed.angle)
-      
+
       if (parsed.colorStops.length > 0) {
-         
         setActiveStop({ type: 'color', id: parsed.colorStops[0].id })
       }
     }
   }, [isOpen, initialGradient, colorStops.length])
 
-  const previewGradient = generateGradient(colorStops, opacityStops, 0) // Always preview horizontal (left-to-right) on the bar to match stops
+  const previewGradient = generateGradient(colorStops, opacityStops, 0)
   const finalGradient = generateGradient(colorStops, opacityStops, angle)
 
   const handlePointerDown = (e: React.PointerEvent, type: 'color' | 'opacity', id?: string) => {
@@ -228,13 +97,11 @@ export function GradientPickerDialog({ isOpen, onClose, initialGradient, onSelec
     let currentId = id
 
     if (!currentId) {
-      // Create new stop
       const pos = Math.min(100, Math.max(0, ((e.clientX - rect.left) / rect.width) * 100))
       currentId = `${type}_${nextIdRef.current++}`
 
       if (type === 'color') {
         const cStops = [...colorStops].sort((a, b) => a.position - b.position)
-        // Find approximate color (simplified to white for new stops for ease, or could interpolate)
         const newStop: ColorStop = { id: currentId, position: pos, color: '#ffffff' }
         setColorStops([...cStops, newStop])
       } else {
@@ -247,8 +114,7 @@ export function GradientPickerDialog({ isOpen, onClose, initialGradient, onSelec
 
     const handlePointerMove = (moveEvent: PointerEvent) => {
       const pos = Math.min(100, Math.max(0, ((moveEvent.clientX - rect.left) / rect.width) * 100))
-      
-      // Delete if dragged far vertically
+
       const distanceY = Math.abs(moveEvent.clientY - rect.top)
       if (distanceY > 100) {
         if (type === 'color' && colorStops.length > 2) {
@@ -265,7 +131,6 @@ export function GradientPickerDialog({ isOpen, onClose, initialGradient, onSelec
       if (type === 'color') {
         setColorStops(prev => {
           if (!prev.find(s => s.id === currentId)) {
-            // Restore if brought back
             const newStop: ColorStop = { id: currentId!, position: pos, color: '#ffffff' }
             return [...prev, newStop]
           }
@@ -291,6 +156,57 @@ export function GradientPickerDialog({ isOpen, onClose, initialGradient, onSelec
     window.addEventListener('pointerup', handlePointerUp)
   }
 
+  const handleStopKeyDown = (
+    e: React.KeyboardEvent,
+    type: 'color' | 'opacity',
+    stop: ColorStop | OpacityStop
+  ) => {
+    setActiveStop({ type, id: stop.id })
+
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+      e.preventDefault()
+      const nextPos = Math.max(0, Math.round(stop.position) - 2)
+      if (type === 'color') {
+        setColorStops(prev => prev.map(s => s.id === stop.id ? { ...s, position: nextPos } : s))
+      } else {
+        setOpacityStops(prev => prev.map(s => s.id === stop.id ? { ...s, position: nextPos } : s))
+      }
+    } else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+      e.preventDefault()
+      const nextPos = Math.min(100, Math.round(stop.position) + 2)
+      if (type === 'color') {
+        setColorStops(prev => prev.map(s => s.id === stop.id ? { ...s, position: nextPos } : s))
+      } else {
+        setOpacityStops(prev => prev.map(s => s.id === stop.id ? { ...s, position: nextPos } : s))
+      }
+    } else if ((e.key === 'Delete' || e.key === 'Backspace') && (type === 'color' ? colorStops.length > 2 : opacityStops.length > 2)) {
+      e.preventDefault()
+      if (type === 'color') {
+        setColorStops(prev => prev.filter(s => s.id !== stop.id))
+      } else {
+        setOpacityStops(prev => prev.filter(s => s.id !== stop.id))
+      }
+      setActiveStop(null)
+    } else if (type === 'color' && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault()
+      setPickerInitialColor((stop as ColorStop).color)
+      setIsColorPickerOpen(true)
+    }
+  }
+
+  const handleDialKeyDown = (e: React.KeyboardEvent) => {
+    let nextAngle: number | null = null
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') nextAngle = Math.max(-180, angle - 5)
+    else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') nextAngle = Math.min(180, angle + 5)
+    else if (e.key === 'Home') nextAngle = -180
+    else if (e.key === 'End') nextAngle = 180
+
+    if (nextAngle !== null) {
+      e.preventDefault()
+      setAngle(nextAngle)
+    }
+  }
+
   const activeColorStop = activeStop?.type === 'color' ? colorStops.find(s => s.id === activeStop.id) : null
   const activeOpacityStop = activeStop?.type === 'opacity' ? opacityStops.find(s => s.id === activeStop.id) : null
 
@@ -300,40 +216,44 @@ export function GradientPickerDialog({ isOpen, onClose, initialGradient, onSelec
         if (isColorPickerOpen) return
         if (!open) onClose()
       }}>
-        <DialogContent className="max-w-[500px] bg-[#323232] border border-white/20 text-[#e1e1e1] rounded-md shadow-2xl p-6 font-sans">
+        <DialogContent className="max-w-[500px] bg-zinc-950 border border-zinc-700 text-zinc-100 rounded-2xl shadow-2xl p-6">
           <DialogHeader>
-            <DialogTitle className="text-lg font-normal mb-2 text-white">Gradient Editor</DialogTitle>
+            <DialogTitle className="text-lg font-semibold mb-1 text-white">Gradient Editor</DialogTitle>
           </DialogHeader>
 
           <div className="space-y-6">
             {/* Gradient Editor Area */}
-            <div className="relative pt-6 pb-6 select-none">
-              
+            <div className="relative pt-7 pb-7 select-none">
               {/* Opacity Stops (Top) */}
-              <div 
-                className="absolute top-0 left-0 right-0 h-6 cursor-pointer"
+              <div
+                className="absolute top-0 left-0 right-0 h-7 cursor-pointer"
                 onPointerDown={(e) => handlePointerDown(e, 'opacity')}
               >
                 {opacityStops.map(stop => {
                   const isActive = activeStop?.id === stop.id
                   const fillVal = Math.round((1 - stop.opacity) * 255)
                   const swatchColor = `rgb(${fillVal}, ${fillVal}, ${fillVal})`
-                  const strokeColor = isActive ? '#3b82f6' : '#000000'
+                  const strokeColor = isActive ? '#34d399' : '#000000'
                   const handleColor = '#7f7f7f'
 
                   return (
                     <div
                       key={stop.id}
+                      role="slider"
+                      tabIndex={0}
+                      aria-label={`Opacity stop at ${Math.round(stop.position)}% (${Math.round(stop.opacity * 100)}% opacity)`}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={Math.round(stop.position)}
+                      onKeyDown={(e) => handleStopKeyDown(e, 'opacity', stop)}
+                      onFocus={() => setActiveStop({ type: 'opacity', id: stop.id })}
                       onPointerDown={(e) => handlePointerDown(e, 'opacity', stop.id)}
-                      className="absolute top-[5px] -translate-x-1/2 cursor-pointer z-10"
+                      className="absolute top-[5px] -translate-x-1/2 cursor-pointer z-10 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
                       style={{ left: `${stop.position}%` }}
                     >
                       <svg width="14" height="19" viewBox="0 0 14 19" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        {/* Outer White Border for contrast */}
                         <path d="M1 1h12v11h-3.5L7 17.5 4.5 12H1V1z" fill="none" stroke="#ffffff" strokeWidth="3" strokeLinejoin="round" />
-                        {/* Inner Gray Handle Body */}
                         <path d="M1 1h12v11h-3.5L7 17.5 4.5 12H1V1z" fill={handleColor} stroke={strokeColor} strokeWidth="1.5" strokeLinejoin="round" />
-                        {/* Swatch Window inside the handle */}
                         <rect x="3" y="3" width="8" height="7" fill={swatchColor} stroke="#000000" strokeWidth="1" />
                       </svg>
                     </div>
@@ -342,26 +262,34 @@ export function GradientPickerDialog({ isOpen, onClose, initialGradient, onSelec
               </div>
 
               {/* Gradient Bar */}
-              <div 
+              <div
                 ref={barRef}
-                className="h-12 w-full border border-black shadow-[inset_0_1px_3px_rgba(0,0,0,0.5)] relative bg-[url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAADFJREFUOE9jZGBgEGHAA8CH/zMwMDKgCxijizMwMDAwMCGbgFE1jGoIRgwQo2E4EAQAcbMT8G9Vn7QAAAAASUVORK5CYII=')] bg-repeat"
+                className="h-12 w-full rounded-lg border border-zinc-600 shadow-[inset_0_1px_3px_rgba(0,0,0,0.5)] relative overflow-hidden bg-[url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAADFJREFUOE9jZGBgEGHAA8CH/zMwMDKgCxijizMwMDAwMCGbgFE1jGoIRgwQo2E4EAQAcbMT8G9Vn7QAAAAASUVORK5CYII=')] bg-repeat"
               >
                 <div className="absolute inset-0" style={{ background: previewGradient }} />
               </div>
 
               {/* Color Stops (Bottom) */}
-              <div 
-                className="absolute bottom-0 left-0 right-0 h-6 cursor-pointer"
+              <div
+                className="absolute bottom-0 left-0 right-0 h-7 cursor-pointer"
                 onPointerDown={(e) => handlePointerDown(e, 'color')}
               >
                 {colorStops.map(stop => {
                   const isActive = activeStop?.id === stop.id
-                  const strokeColor = isActive ? '#3b82f6' : '#000000'
+                  const strokeColor = isActive ? '#34d399' : '#000000'
                   const handleColor = '#7f7f7f'
 
                   return (
                     <div
                       key={stop.id}
+                      role="slider"
+                      tabIndex={0}
+                      aria-label={`Color stop at ${Math.round(stop.position)}% (${stop.color}). Press Enter to pick color`}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={Math.round(stop.position)}
+                      onKeyDown={(e) => handleStopKeyDown(e, 'color', stop)}
+                      onFocus={() => setActiveStop({ type: 'color', id: stop.id })}
                       onPointerDown={(e) => handlePointerDown(e, 'color', stop.id)}
                       onDoubleClick={() => {
                         if (activeStop?.id === stop.id) {
@@ -369,15 +297,12 @@ export function GradientPickerDialog({ isOpen, onClose, initialGradient, onSelec
                           setIsColorPickerOpen(true)
                         }
                       }}
-                      className="absolute bottom-[5px] -translate-x-1/2 cursor-pointer z-10"
+                      className="absolute bottom-[5px] -translate-x-1/2 cursor-pointer z-10 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
                       style={{ left: `${stop.position}%` }}
                     >
                       <svg width="14" height="19" viewBox="0 0 14 19" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        {/* Outer White Border for contrast */}
                         <path d="M1 18h12V7H9.5L7 1.5 4.5 7H1v11z" fill="none" stroke="#ffffff" strokeWidth="3" strokeLinejoin="round" />
-                        {/* Inner Gray Handle Body */}
                         <path d="M1 18h12V7H9.5L7 1.5 4.5 7H1v11z" fill={handleColor} stroke={strokeColor} strokeWidth="1.5" strokeLinejoin="round" />
-                        {/* Swatch Window inside the handle */}
                         <rect x="3" y="9" width="8" height="7" fill={stop.color} stroke="#000000" strokeWidth="1" />
                       </svg>
                     </div>
@@ -387,50 +312,64 @@ export function GradientPickerDialog({ isOpen, onClose, initialGradient, onSelec
             </div>
 
             {/* Stops Settings */}
-            <div className="bg-[#424242] p-4 rounded-md border border-[#222]">
-              <div className="text-sm font-semibold mb-3 pb-2 border-b border-[#333] text-zinc-300">Stops</div>
-              <div className="grid grid-cols-2 gap-4">
+            <div className="bg-zinc-900 p-4 rounded-xl border border-zinc-700">
+              <div className="text-sm font-semibold mb-3 pb-2 border-b border-zinc-800 text-zinc-200">Stops</div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {/* Opacity Settings */}
                 <div className="space-y-3">
                   <div className="flex items-center gap-2">
-                    <Label className="w-16 text-right text-xs text-zinc-300">Opacity:</Label>
-                    <Input 
-                      type="number" 
-                      min="0" max="100"
+                    <Label htmlFor="gradient-opacity-val" className="w-16 text-right text-xs text-zinc-300">
+                      Opacity:
+                    </Label>
+                    <Input
+                      id="gradient-opacity-val"
+                      type="number"
+                      min="0"
+                      max="100"
                       disabled={!activeOpacityStop}
                       value={activeOpacityStop ? Math.round(activeOpacityStop.opacity * 100) : ''}
                       onChange={(e) => {
                         const val = Math.min(100, Math.max(0, parseInt(e.target.value) || 0)) / 100
                         setOpacityStops(prev => prev.map(s => s.id === activeStop?.id ? { ...s, opacity: val } : s))
                       }}
-                      className="h-7 w-16 bg-[#2a2a2a] border-[#222] text-xs text-center"
+                      className="h-11 w-20 bg-zinc-950 border-zinc-500 text-sm text-center text-white focus-visible:ring-2 focus-visible:ring-emerald-400"
                     />
-                    <span className="text-xs text-zinc-400">%</span>
+                    <span className="text-xs text-zinc-300">%</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Label className="w-16 text-right text-xs text-zinc-300">Location:</Label>
-                    <Input 
-                      type="number" 
-                      min="0" max="100"
+                    <Label htmlFor="gradient-opacity-loc" className="w-16 text-right text-xs text-zinc-300">
+                      Location:
+                    </Label>
+                    <Input
+                      id="gradient-opacity-loc"
+                      type="number"
+                      min="0"
+                      max="100"
                       disabled={!activeOpacityStop}
                       value={activeOpacityStop ? Math.round(activeOpacityStop.position) : ''}
                       onChange={(e) => {
                         const val = Math.min(100, Math.max(0, parseInt(e.target.value) || 0))
                         setOpacityStops(prev => prev.map(s => s.id === activeStop?.id ? { ...s, position: val } : s))
                       }}
-                      className="h-7 w-16 bg-[#2a2a2a] border-[#222] text-xs text-center"
+                      className="h-11 w-20 bg-zinc-950 border-zinc-500 text-sm text-center text-white focus-visible:ring-2 focus-visible:ring-emerald-400"
                     />
-                    <span className="text-xs text-zinc-400">%</span>
+                    <span className="text-xs text-zinc-300">%</span>
                   </div>
                 </div>
 
                 {/* Color Settings */}
                 <div className="space-y-3">
                   <div className="flex items-center gap-2">
-                    <Label className="w-16 text-right text-xs text-zinc-300">Color:</Label>
-                    <div 
-                      className={`h-7 w-16 rounded-sm border border-[#222] cursor-pointer shadow-inner ${!activeColorStop && 'opacity-50 pointer-events-none'}`}
-                      style={{ backgroundColor: activeColorStop ? activeColorStop.color : '#000' }}
+                    <Label htmlFor="gradient-color-swatch" className="w-16 text-right text-xs text-zinc-300">
+                      Color:
+                    </Label>
+                    <button
+                      id="gradient-color-swatch"
+                      type="button"
+                      disabled={!activeColorStop}
+                      aria-label={activeColorStop ? `Pick stop color (${activeColorStop.color})` : 'Select a color stop first'}
+                      className="h-11 w-20 rounded-lg border border-zinc-500 cursor-pointer shadow-inner disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+                      style={{ backgroundColor: activeColorStop ? activeColorStop.color : '#09090b' }}
                       onClick={() => {
                         if (activeColorStop) {
                           setPickerInitialColor(activeColorStop.color)
@@ -440,19 +379,23 @@ export function GradientPickerDialog({ isOpen, onClose, initialGradient, onSelec
                     />
                   </div>
                   <div className="flex items-center gap-2">
-                    <Label className="w-16 text-right text-xs text-zinc-300">Location:</Label>
-                    <Input 
-                      type="number" 
-                      min="0" max="100"
+                    <Label htmlFor="gradient-color-loc" className="w-16 text-right text-xs text-zinc-300">
+                      Location:
+                    </Label>
+                    <Input
+                      id="gradient-color-loc"
+                      type="number"
+                      min="0"
+                      max="100"
                       disabled={!activeColorStop}
                       value={activeColorStop ? Math.round(activeColorStop.position) : ''}
                       onChange={(e) => {
                         const val = Math.min(100, Math.max(0, parseInt(e.target.value) || 0))
                         setColorStops(prev => prev.map(s => s.id === activeStop?.id ? { ...s, position: val } : s))
                       }}
-                      className="h-7 w-16 bg-[#2a2a2a] border-[#222] text-xs text-center"
+                      className="h-11 w-20 bg-zinc-950 border-zinc-500 text-sm text-center text-white focus-visible:ring-2 focus-visible:ring-emerald-400"
                     />
-                    <span className="text-xs text-zinc-400">%</span>
+                    <span className="text-xs text-zinc-300">%</span>
                   </div>
                 </div>
               </div>
@@ -460,10 +403,13 @@ export function GradientPickerDialog({ isOpen, onClose, initialGradient, onSelec
 
             {/* Global Settings */}
             <div className="flex items-center gap-4">
-              <Label className="text-sm text-zinc-300 w-16">Angle:</Label>
-              <div className="flex items-center gap-2 bg-[#2a2a2a] border border-[#222] rounded-sm px-2 py-1 h-8 w-20">
-                <input 
-                  type="number" 
+              <Label htmlFor="gradient-angle" className="text-sm text-zinc-200 w-16">
+                Angle:
+              </Label>
+              <div className="flex items-center gap-1.5 bg-zinc-900 border border-zinc-500 rounded-lg px-3 h-11 w-24 focus-within:ring-2 focus-within:ring-emerald-400">
+                <input
+                  id="gradient-angle"
+                  type="number"
                   value={angle}
                   onChange={(e) => {
                     let val = parseInt(e.target.value) || 0
@@ -473,34 +419,52 @@ export function GradientPickerDialog({ isOpen, onClose, initialGradient, onSelec
                   }}
                   className="bg-transparent border-0 outline-none w-full text-sm text-white text-right font-mono"
                 />
-                <span className="text-xs text-zinc-400 select-none">°</span>
+                <span aria-hidden="true" className="text-xs text-zinc-300 select-none">°</span>
               </div>
 
-              {/* Photoshop Dial Component */}
-              <div 
+              {/* Dial Component */}
+              <div
                 ref={dialRef}
+                role="slider"
+                tabIndex={0}
+                aria-label="Gradient angle dial"
+                aria-valuemin={-180}
+                aria-valuemax={180}
+                aria-valuenow={angle}
+                onKeyDown={handleDialKeyDown}
                 onPointerDown={handleDialPointerDown}
-                className="w-8 h-8 rounded-full border border-zinc-500 relative cursor-crosshair select-none bg-black/20 flex items-center justify-center shadow-inner"
+                className="w-11 h-11 rounded-full border border-zinc-500 relative cursor-crosshair select-none bg-zinc-900 flex items-center justify-center shadow-inner focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
               >
-                {/* Center dot */}
-                <div className="w-[5px] h-[5px] bg-zinc-400 rounded-full z-10" />
-                {/* Dial line */}
-                <div 
-                  className="w-[1.2px] h-3.5 bg-zinc-400 absolute bottom-1/2 left-1/2 origin-bottom transition-transform duration-75 pointer-events-none"
+                <div className="w-[5px] h-[5px] bg-zinc-300 rounded-full z-10" />
+                <div
+                  className="w-[1.5px] h-4 bg-emerald-400 absolute bottom-1/2 left-1/2 origin-bottom transition-transform duration-75 pointer-events-none"
                   style={{
-                    transform: `translateX(-50%) rotate(${90 - angle}deg)`,
+                    transform: `translateX(-50%) rotate(${90 - angle}deg)`
                   }}
                 />
               </div>
             </div>
 
             {/* Actions */}
-            <div className="flex justify-end gap-3 pt-4 border-t border-[#444]">
-              <Button variant="outline" onClick={onClose} className="bg-transparent border-[#555] hover:bg-[#444] text-white">Cancel</Button>
-              <Button onClick={() => {
-                onSelectGradient(finalGradient)
-                onClose()
-              }} className="bg-white hover:bg-zinc-200 text-black">OK</Button>
+            <div className="flex justify-end gap-3 pt-4 border-t border-zinc-800">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={onClose}
+                className="h-11 px-5 bg-zinc-900 border-zinc-500 hover:bg-zinc-800 text-zinc-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                onClick={() => {
+                  onSelectGradient(finalGradient)
+                  onClose()
+                }}
+                className="h-11 px-6 bg-white hover:bg-zinc-200 text-zinc-950 font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
+              >
+                OK
+              </Button>
             </div>
           </div>
         </DialogContent>

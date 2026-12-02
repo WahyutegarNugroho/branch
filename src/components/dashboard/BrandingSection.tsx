@@ -1,13 +1,12 @@
 'use client'
 
 import type { FormEvent } from 'react'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Loader2, Tag } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Switch } from '@/components/ui/switch'
-import { Loader2, Lock } from 'lucide-react'
 
 interface BrandingSectionProps {
-  plan: string | null | undefined
   showBranding: boolean
   setShowBranding: (val: boolean) => void
   brandingLoading: boolean
@@ -15,46 +14,53 @@ interface BrandingSectionProps {
 }
 
 export function BrandingSection({
-  plan,
   showBranding,
   setShowBranding,
   brandingLoading,
   onBrandingSubmit,
 }: BrandingSectionProps) {
   return (
-    <Card className="rounded-xl border-zinc-800 bg-zinc-950 shadow-sm animate-in fade-in slide-in-from-top-4 duration-300">
+    <Card className="rounded-xl border-zinc-700 bg-zinc-950 shadow-sm">
       <CardHeader>
-        <CardTitle className="text-xl text-white font-display-theme font-black flex items-center gap-2">
-          🏷️ White-label Branding
+        <CardTitle className="text-lg font-heading text-white font-bold flex items-center gap-2">
+          <Tag className="w-5 h-5 text-emerald-400" aria-hidden="true" />
+          <span>White-label Branding</span>
         </CardTitle>
-        <CardDescription className="text-zinc-400">
-          Hide the &quot;Powered by Branch&quot; branding from your profile page.
+        <CardDescription className="text-zinc-300 text-sm">
+          Show or hide the &quot;Powered by Branch&quot; badge at the bottom of your public profile.
         </CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={onBrandingSubmit} className="space-y-4">
-          <div className="flex items-center justify-between p-4 bg-zinc-950/40 border border-white/5 rounded-2xl">
-            <div className="space-y-0.5">
-              <span className="text-sm font-bold text-white flex items-center gap-1.5">
-                {plan !== 'premium' && <Lock className="h-3.5 w-3.5 text-zinc-500" />}
+          <div className="flex items-center justify-between gap-4 p-4 bg-zinc-900 border border-zinc-700 rounded-xl">
+            <div className="space-y-1">
+              <label htmlFor="show_branding" className="text-sm font-semibold text-white cursor-pointer">
                 Show Branch Branding
-              </span>
-              <p className="text-[11px] text-zinc-400 max-w-sm">
-                {plan === 'premium'
-                  ? 'Turn off this option to hide the Branch branding at the bottom of your public profile.'
-                  : 'Upgrade to premium to hide the Branch branding from your profile.'}
+              </label>
+              <p className="text-xs text-zinc-300 max-w-sm leading-relaxed">
+                Turn off this option to hide the Branch badge on your public profile page.
               </p>
             </div>
             <Switch
               id="show_branding"
               checked={showBranding}
               onCheckedChange={setShowBranding}
-              disabled={plan !== 'premium'}
-              className="data-[state=checked]:bg-white"
+              className="data-checked:bg-emerald-500 data-unchecked:bg-zinc-700 border-zinc-500"
             />
           </div>
-          <Button type="submit" disabled={brandingLoading} className="rounded-xl bg-white hover:bg-zinc-200 text-black border-0 font-semibold h-11 px-6 shadow-lg">
-            {brandingLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Save Branding'}
+          <Button
+            type="submit"
+            disabled={brandingLoading}
+            className="rounded-xl bg-white hover:bg-zinc-100 text-zinc-950 border border-white font-bold h-11 px-6 text-sm focus-visible:ring-2 focus-visible:ring-emerald-400 cursor-pointer"
+          >
+            {brandingLoading ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                <span>Saving...</span>
+              </>
+            ) : (
+              'Save Branding'
+            )}
           </Button>
         </form>
       </CardContent>

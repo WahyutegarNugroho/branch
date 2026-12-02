@@ -195,23 +195,23 @@ export function ImageCropDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={() => !isLoading && onClose()}>
-      <DialogContent className="max-w-[450px] max-h-[95dvh] overflow-y-auto no-scrollbar bg-[#222] border border-white/10 text-white rounded-2xl shadow-2xl p-6 font-sans select-none font-sans-theme">
+      <DialogContent className="max-w-[450px] max-h-[95dvh] overflow-y-auto no-scrollbar bg-zinc-950 border border-zinc-700 text-zinc-100 rounded-2xl shadow-2xl p-6 select-none">
         <DialogHeader>
-          <DialogTitle className="text-lg font-display-theme font-black text-center text-white mb-2">
+          <DialogTitle className="text-lg font-semibold text-center text-white mb-2">
             {isCircle ? "Adjust Profile Photo" : "Adjust Background Image"}
           </DialogTitle>
         </DialogHeader>
 
-        <div className="flex flex-col items-center gap-6 mt-2">
+        <div className="flex flex-col items-center gap-5 mt-2">
           {/* Helper instructions */}
-          <p className="text-xs text-zinc-400 text-center px-4">
+          <p className="text-xs text-zinc-300 text-center px-4">
             Drag the photo inside the frame to adjust the position, and use the slider below to zoom.
           </p>
 
           {/* Draggable Viewport Frame */}
           <div
             ref={containerRef}
-            className="rounded-2xl border-2 border-white/20 bg-zinc-950 overflow-hidden relative shadow-inner cursor-move touch-none"
+            className="rounded-2xl border-2 border-zinc-500 bg-zinc-950 overflow-hidden relative shadow-inner cursor-move touch-none"
             style={{
               width: `${frameWidth}px`,
               height: `${frameHeight}px`,
@@ -245,54 +245,59 @@ export function ImageCropDialog({
             )}
 
             {/* Smart Frame Bounding Guides (Photoshop Camera Bounds) */}
-            <div className={`absolute inset-0 border border-white/10 pointer-events-none ${isCircle ? 'rounded-full' : 'rounded-xl'}`} />
-            <div className="absolute inset-y-0 left-1/2 w-[1px] border-l border-dashed border-white/20 pointer-events-none" />
-            <div className="absolute inset-x-0 top-1/2 h-[1px] border-t border-dashed border-white/20 pointer-events-none" />
+            <div className={`absolute inset-0 border border-zinc-600/60 pointer-events-none ${isCircle ? 'rounded-full' : 'rounded-xl'}`} />
+            <div className="absolute inset-y-0 left-1/2 w-[1px] border-l border-dashed border-zinc-400/40 pointer-events-none" />
+            <div className="absolute inset-x-0 top-1/2 h-[1px] border-t border-dashed border-zinc-400/40 pointer-events-none" />
           </div>
 
           {/* Live crop preview thumbnail */}
           <div className="flex flex-col items-center gap-2">
-            <span className="text-[10px] text-zinc-500 uppercase tracking-wider font-semibold">Preview</span>
+            <span className="text-xs text-zinc-300 uppercase tracking-wider font-semibold">Preview</span>
             <canvas
               ref={previewRef}
-              className={`border border-white/10 shadow-lg ${isCircle ? 'rounded-full' : 'rounded-lg'}`}
+              className={`border border-zinc-600 shadow-lg ${isCircle ? 'rounded-full' : 'rounded-lg'}`}
               style={{ width: `${previewWidth}px`, height: `${previewHeight}px` }}
             />
           </div>
 
           {/* Controls Panel */}
-          <div className="w-full flex flex-col gap-4 px-4">
+          <div className="w-full flex flex-col gap-4 px-2 sm:px-4">
             {/* Zoom Slider */}
             <div className="flex flex-col gap-2">
-              <div className="flex justify-between items-center text-xs text-zinc-400">
-                <span>Image Zoom</span>
+              <div className="flex justify-between items-center text-xs text-zinc-300">
+                <label htmlFor="image-crop-zoom" className="font-medium text-zinc-200">
+                  Image Zoom
+                </label>
                 <span className="font-semibold text-white">{Math.round(zoom * 100)}%</span>
               </div>
               <input
+                id="image-crop-zoom"
                 type="range"
                 min="1"
                 max="3"
                 step="0.01"
                 value={zoom}
                 onChange={(e) => setZoom(parseFloat(e.target.value))}
-                className="w-full h-1 bg-zinc-700 rounded-lg appearance-none cursor-pointer accent-white focus:outline-none"
+                className="w-full h-2 bg-zinc-700 rounded-lg appearance-none cursor-pointer accent-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
               />
             </div>
 
             {/* Action Buttons */}
-            <div className="flex gap-3 mt-2">
+            <div className="flex gap-3 mt-1">
               <Button
+                type="button"
                 variant="outline"
                 onClick={onClose}
                 disabled={isLoading}
-                className="flex-1 bg-zinc-800 border-zinc-700 text-zinc-300 hover:bg-zinc-700 hover:text-white cursor-pointer"
+                className="flex-1 h-11 bg-zinc-900 border-zinc-500 text-zinc-100 hover:bg-zinc-800 hover:text-white cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
               >
                 Cancel
               </Button>
               <Button
+                type="button"
                 onClick={handleApply}
                 disabled={isLoading || !baseSize.width}
-                className="flex-1 bg-white hover:bg-zinc-200 text-black font-semibold shadow-lg relative cursor-pointer"
+                className="flex-1 h-11 bg-white hover:bg-zinc-200 text-zinc-950 font-semibold shadow-sm relative cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
               >
                 {isLoading ? (
                   <>

@@ -1,15 +1,17 @@
-﻿'use client'
+'use client'
 
-import { motion } from 'framer-motion'
+import { MotionConfig, motion } from 'framer-motion'
 
 export function PageTransition({ children }: { children: React.ReactNode }) {
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.15, ease: 'easeOut' }}
-    >
-      {children}
-    </motion.div>
+    <MotionConfig reducedMotion="user">
+      <motion.div
+        initial={false}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.15, ease: 'easeOut' }}
+      >
+        {children}
+      </motion.div>
+    </MotionConfig>
   )
 }

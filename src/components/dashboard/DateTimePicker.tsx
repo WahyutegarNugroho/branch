@@ -10,6 +10,7 @@ interface DateTimePickerProps {
   value: string
   onChange: (val: string) => void
   placeholder?: string
+  ariaLabel?: string
   minDate?: Date
 }
 
@@ -30,7 +31,7 @@ function formatDisplay(datetimeStr: string): string {
   })
 }
 
-export function DateTimePicker({ value, onChange, placeholder, minDate }: DateTimePickerProps) {
+export function DateTimePicker({ value, onChange, placeholder, ariaLabel, minDate }: DateTimePickerProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [tempDate, setTempDate] = useState<Date | null>(null)
   const [tempTime, setTempTime] = useState('')
@@ -86,18 +87,19 @@ export function DateTimePicker({ value, onChange, placeholder, minDate }: DateTi
       <button
         type="button"
         onClick={() => setIsOpen(true)}
-        className="w-full flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 text-white h-10 text-xs px-3 hover:border-white/20 transition-colors text-left"
+        aria-label={ariaLabel || placeholder || 'Pick a date and time'}
+        className="w-full flex items-center gap-2 rounded-xl border border-zinc-500 bg-zinc-950 text-white h-11 text-sm px-3 hover:border-zinc-300 transition-colors text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 cursor-pointer"
       >
-        <Calendar className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
-        <span className={value ? 'text-white' : 'text-zinc-500'}>
+        <Calendar className="w-4 h-4 text-zinc-400 shrink-0" aria-hidden="true" />
+        <span className={value ? 'text-white truncate' : 'text-zinc-400 truncate'}>
           {value ? formatDisplay(value) : (placeholder || 'Pick a date & time')}
         </span>
       </button>
 
       <Dialog open={isOpen} onOpenChange={(open) => !open && setIsOpen(false)}>
-        <DialogContent className="max-w-[360px] bg-[#222] border border-white/10 text-white rounded-2xl shadow-2xl p-5">
+        <DialogContent className="max-w-[360px] bg-zinc-950 border border-zinc-600 text-white rounded-2xl shadow-2xl p-5">
           <DialogHeader>
-            <DialogTitle className="text-sm font-bold text-white text-center">Pick Date & Time</DialogTitle>
+            <DialogTitle className="text-base font-bold text-white text-center">Pick Date & Time</DialogTitle>
           </DialogHeader>
 
           <div className="space-y-4">
