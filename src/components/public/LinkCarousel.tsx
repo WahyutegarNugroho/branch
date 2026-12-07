@@ -1,6 +1,7 @@
 'use client'
 
 import Image from 'next/image'
+import { getSafeHttpUrl, isSupabaseStorageUrl } from '@/lib/validations'
 import type { LinkImage } from '@/types'
 
 interface LinkCarouselProps {
@@ -22,25 +23,30 @@ export function LinkCarousel({ title, images }: LinkCarouselProps) {
             No images in this gallery yet
           </div>
         ) : (
-          images.map((img) => (
-            <div 
-              key={img.id} 
-              className="w-[200px] h-[130px] rounded-2xl overflow-hidden border border-white/10 shadow-lg shrink-0 snap-center relative group/img cursor-pointer transition-transform hover:scale-[1.03]"
-              onClick={() => window.open(img.image_url, '_blank')}
-            >
-              <Image 
-                src={img.image_url} 
-                alt="" 
-                fill
-                className="object-cover" 
-                sizes="200px"
-                loading="lazy"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover/img:opacity-100 transition-opacity flex items-end p-2.5">
-                <span className="text-[9px] text-white/90 truncate font-semibold">Buka Gambar Penuh ↗</span>
+          images.map((img) => {
+            const safeImageUrl = getSafeHttpUrl(img.image_url)
+            if (!safeImageUrl) return null
+            return (
+              <div
+                key={img.id}
+                className="w-[200px] h-[130px] rounded-2xl overflow-hidden border border-white/10 shadow-lg shrink-0 snap-center relative group/img cursor-pointer transition-transform hover:scale-[1.03]"
+                onClick={() => window.open(safeImageUrl, '_blank', 'noopener,noreferrer')}
+              >
+                <Image
+                  src={safeImageUrl}
+                  alt=""
+                  fill
+                  className="object-cover"
+                  sizes="200px"
+                  loading="lazy"
+                  unoptimized={!isSupabaseStorageUrl(safeImageUrl)}
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover/img:opacity-100 transition-opacity flex items-end p-2.5">
+                  <span className="text-[9px] text-white/90 truncate font-semibold">Buka Gambar Penuh ↗</span>
+                </div>
               </div>
-            </div>
-          ))
+            )
+          })
         )}
       </div>
     </div>

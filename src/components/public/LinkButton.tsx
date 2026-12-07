@@ -3,6 +3,7 @@
 import Image from 'next/image'
 import { cn } from '@/lib/utils'
 import { hexToRgba, hexToRgb } from '@/lib/color-utils'
+import { getSafeHexColor, getSafeHref, getSafeHttpUrl, isSafeHexColor, isSupabaseStorageUrl } from '@/lib/validations'
 import { getPlatformByName } from '@/utils/platforms'
 import { LinkHeader } from './LinkHeader'
 import { LinkCarousel } from './LinkCarousel'
@@ -196,32 +197,49 @@ export function LinkButton({ link, profileId, profile, isPreview = false }: { li
     buttonStyle.backgroundColor = `rgba(255, 255, 255, ${link.bg_opacity / 100})`
   }
 
-  const textClr = link.text_color || profile?.text_color || '#ffffff'
+  const safeLinkTextColor = isSafeHexColor(link.text_color) ? link.text_color.trim() : null
+  const safeProfileTextColor = isSafeHexColor(profile?.text_color) ? profile.text_color.trim() : null
+  const textClr = safeLinkTextColor || safeProfileTextColor || '#ffffff'
   buttonStyle.color = textClr
 
   const isClippedButton = ['cut-corners', 'hexagon', 'diamond'].includes(profile?.button_shape || '')
   let customClippedBorderColor: string | undefined
-  if (link.text_color) {
-    if (isClippedButton) customClippedBorderColor = `${link.text_color}33`
-    else buttonStyle.borderColor = `${link.text_color}33`
-  } else if (profile?.text_color) {
-    if (isClippedButton) customClippedBorderColor = `${profile.text_color}33`
-    else buttonStyle.borderColor = `${profile.text_color}33`
+  if (safeLinkTextColor) {
+    if (isClippedButton) customClippedBorderColor = `${safeLinkTextColor}33`
+    else buttonStyle.borderColor = `${safeLinkTextColor}33`
+  } else if (safeProfileTextColor) {
+    if (isClippedButton) customClippedBorderColor = `${safeProfileTextColor}33`
+    else buttonStyle.borderColor = `${safeProfileTextColor}33`
   }
 
   const matchedPlatform = getPlatformByName(link.title)
   const showIcon = link.show_icon !== false
 
-  let finalIconColor = matchedPlatform?.color || '#ffffff'
+  let finalIconColor = getSafeHexColor(matchedPlatform?.color, '#ffffff')
   if (link.icon_color) {
-    finalIconColor = link.icon_color === 'text' ? textClr : link.icon_color
+    if (link.icon_color === 'text') {
+      finalIconColor = textClr
+    } else if (isSafeHexColor(link.icon_color)) {
+      finalIconColor = link.icon_color.trim()
+    } else {
+      finalIconColor = getSafeHexColor(matchedPlatform?.color, '#ffffff')
+    }
   } else {
     finalIconColor = textClr
   }
 
-  const ThumbnailImg = link.thumbnail_url ? (
+  const safeThumbnailUrl = getSafeHttpUrl(link.thumbnail_url)
+  const ThumbnailImg = safeThumbnailUrl ? (
     <div className="w-7 h-7 rounded-full overflow-hidden border border-white/20 shadow-inner flex items-center justify-center shrink-0 z-10 group-hover:scale-105 transition-transform relative">
-      <Image src={link.thumbnail_url} alt="" fill className="object-cover" sizes="28px" loading="lazy" />
+      <Image
+        src={safeThumbnailUrl}
+        alt=""
+        fill
+        className="object-cover"
+        sizes="28px"
+        loading="lazy"
+        unoptimized={!isSupabaseStorageUrl(safeThumbnailUrl)}
+      />
     </div>
   ) : null
 
@@ -250,7 +268,7 @@ export function LinkButton({ link, profileId, profile, isPreview = false }: { li
   const effectiveClippedShadowHoverFilter =
     isNeon && isClippedShape ? `drop-shadow(0 0 22px ${textClr})` : clippedShadowHoverFilter
   if (link.is_spotlight) {
-    const spotClr = link.spotlight_color || '#ffffff'
+    const spotClr = getSafeHexColor(link.spotlight_color, '#ffffff')
     const rgb = hexToRgb(spotClr)
     buttonStyle['--spotlight-color'] = spotClr
     buttonStyle['--spotlight-color-rgba'] = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.5)`
@@ -307,9 +325,11 @@ export function LinkButton({ link, profileId, profile, isPreview = false }: { li
     }
   }
 
+  const safeHref = getSafeHref(link.url)
+
   const linkEl = (
     <a
-      href={link.url}
+      href={safeHref}
       onClick={handleClick}
       target="_blank"
       rel="noopener noreferrer"

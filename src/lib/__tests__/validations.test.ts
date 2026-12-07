@@ -9,6 +9,19 @@ import {
   signupSchema,
   usernameSchema,
   normalizeFontFamily,
+  isSafeLinkUrl,
+  getSafeHref,
+  isSafeHttpUrl,
+  getSafeHttpUrl,
+  isValidCustomDomain,
+  addLinkImageSchema,
+  reorderItemsSchema,
+  applyStylesSchema,
+  isSafeBgColor,
+  isSupabaseStorageUrl,
+  getSafeCssUrl,
+  getSafeHexColor,
+  analyticsStatsQuerySchema,
 } from '../validations'
 
 describe('updateLinkSchema', () => {
@@ -314,6 +327,133 @@ describe('normalizeFontFamily', () => {
       font_family: normalizeFontFamily('font-sans'),
     })
     expect(result.success).toBe(true)
+  })
+})
+
+describe('security validations (URLs, pixels, domains, link actions)', () => {
+  it('blocks unsafe javascript/data/vbscript URL schemes and control-character bypasses', () => {
+    expect(isSafeLinkUrl('https://example.com')).toBe(true)
+    expect(isSafeLinkUrl('mailto:user@example.com')).toBe(true)
+    expect(isSafeLinkUrl('tel:+62812345678')).toBe(true)
+    expect(isSafeLinkUrl('/dashboard')).toBe(true)
+    expect(isSafeLinkUrl('https://')).toBe(true)
+
+    expect(isSafeLinkUrl('javascript:alert(1)')).toBe(false)
+    expect(isSafeLinkUrl('  JaVa\tScRiPt:alert(1)')).toBe(false)
+    expect(isSafeLinkUrl('data:text/html,<svg onload=alert(1)>')).toBe(false)
+    expect(isSafeLinkUrl('vbscript:msgbox(1)')).toBe(false)
+    expect(isSafeLinkUrl('//evil.example/phish')).toBe(false)
+
+    expect(getSafeHref('javascript:alert(1)')).toBe('#')
+    expect(getSafeHref('//evil.example/phish')).toBe('#')
+    expect(getSafeHref('https://example.com/path')).toBe('https://example.com/path')
+  })
+
+  it('restricts asset URLs strictly to HTTP/HTTPS', () => {
+    expect(isSafeHttpUrl('https://cdn.example.com/pic.png')).toBe(true)
+    expect(isSafeHttpUrl('javascript:alert(1)')).toBe(false)
+    expect(isSafeHttpUrl('data:image/png;base64,AAAA')).toBe(false)
+    expect(getSafeHttpUrl('javascript:alert(1)')).toBeNull()
+    expect(getSafeHttpUrl('https://cdn.example.com/pic.png')).toBe('https://cdn.example.com/pic.png')
+  })
+
+  it('rejects script injection payloads in updateSettingsSchema pixel IDs and invalid custom domains', () => {
+    expect(
+      updateSettingsSchema.safeParse({
+        meta_pixel_id: '123456789012345',
+        tiktok_pixel_id: 'C52A6F18B3E49',
+        ga_measurement_id: 'G-A1B2C3D4E5',
+        custom_domain: 'links.example.com',
+      }).success
+    ).toBe(true)
+
+    expect(updateSettingsSchema.safeParse({ ga_measurement_id: "G-123');alert(1)//" }).success).toBe(false)
+    expect(updateSettingsSchema.safeParse({ meta_pixel_id: "123');alert(1)//" }).success).toBe(false)
+    expect(updateSettingsSchema.safeParse({ tiktok_pixel_id: "C123');alert(1)//" }).success).toBe(false)
+    expect(updateSettingsSchema.safeParse({ custom_domain: 'https://evil.com/path' }).success).toBe(false)
+    expect(isValidCustomDomain('localhost')).toBe(false)
+    expect(isValidCustomDomain('bio.example.com')).toBe(true)
+  })
+
+  it('rejects unsafe link URLs and validates carousel/reorder/style payloads', () => {
+    expect(updateLinkSchema.safeParse({ title: 'Bad', url: 'javascript:alert(1)' }).success).toBe(false)
+    expect(updateSocialLinksSchema.safeParse({ github: 'javascript:alert(1)' }).success).toBe(false)
+
+    const validUuid = '11111111-1111-4111-8111-111111111111'
+    expect(addLinkImageSchema.safeParse({ linkId: validUuid, imageUrl: 'https://example.com/a.png' }).success).toBe(true)
+    expect(addLinkImageSchema.safeParse({ linkId: 'not-uuid', imageUrl: 'https://example.com/a.png' }).success).toBe(false)
+    expect(addLinkImageSchema.safeParse({ linkId: validUuid, imageUrl: 'javascript:alert(1)' }).success).toBe(false)
+
+    expect(reorderItemsSchema.safeParse([{ id: validUuid, sort_order: 0 }]).success).toBe(true)
+    expect(reorderItemsSchema.safeParse([]).success).toBe(false)
+    expect(applyStylesSchema.safeParse({ bgColor: '#112233', textColor: '#ffffff', bgOpacity: 80, iconColor: 'text' }).success).toBe(true)
+    expect(applyStylesSchema.safeParse({ bgColor: 'red;position:fixed', textColor: null, bgOpacity: 80, iconColor: null }).success).toBe(false)
+  })
+
+  it('validates bg_color, text_color, and supabase storage URLs safely', () => {
+    expect(isSafeBgColor('#09090b')).toBe(true)
+    expect(isSafeBgColor('linear-gradient(90deg, rgba(255, 0, 0, 1) 0%, rgba(0, 0, 255, 0.5) 100%)')).toBe(true)
+    expect(isSafeBgColor('url(https://tracker.example/pixel.png)')).toBe(false)
+    expect(isSafeBgColor('#fff; background-image: url(https://evil.test)')).toBe(false)
+
+    expect(updateAppearanceSchema.safeParse({ bg_type: 'solid', bg_color: 'url(https://evil.test)' }).success).toBe(false)
+    expect(updateAppearanceSchema.safeParse({ bg_type: 'solid', text_color: 'red;color:blue' }).success).toBe(false)
+    expect(updateAppearanceSchema.safeParse({ bg_type: 'solid', bg_animation_config: '__invalid_json__' as never }).success).toBe(false)
+
+    expect(isSupabaseStorageUrl('https://gbrwieaddzkpzfpjcxcz.supabase.co/storage/v1/object/public/avatars/a.png')).toBe(true)
+    expect(isSupabaseStorageUrl('https://evil.example.com/a.png')).toBe(false)
+    expect(isSupabaseStorageUrl('http://gbrwieaddzkpzfpjcxcz.supabase.co/a.png')).toBe(false)
+  })
+
+  it('prevents CSS delimiter escapes in bg_image_url, hex colors, avatar_frame_config, and bg_animation_config divisors', () => {
+    expect(getSafeCssUrl('https://cdn.example.com/bg.png);position:fixed;')).toBe(
+      'https://cdn.example.com/bg.png%29%3Bposition:fixed%3B'
+    )
+    expect(getSafeHexColor('#ff00aa', '#ffffff')).toBe('#ff00aa')
+    expect(getSafeHexColor('#fff;background:url(//x)', '#ffffff')).toBe('#ffffff')
+
+    expect(
+      updateAppearanceSchema.safeParse({
+        bg_type: 'solid',
+        avatar_frame_config: { color1: 'red);url(//evil.test', color2: '#00ff00' },
+      }).success
+    ).toBe(false)
+
+    expect(
+      updateAppearanceSchema.safeParse({
+        bg_type: 'solid',
+        avatar_frame_config: { color1: '#ec4899', color2: '#f97316' },
+      }).success
+    ).toBe(true)
+
+    expect(
+      updateAppearanceSchema.safeParse({
+        bg_type: 'solid',
+        bg_animation_config: { density: 0.0001 },
+      }).success
+    ).toBe(false)
+
+    expect(
+      updateAppearanceSchema.safeParse({
+        bg_type: 'solid',
+        bg_animation_config: { fontSize: 0.001 },
+      }).success
+    ).toBe(false)
+
+    expect(
+      updateAppearanceSchema.safeParse({
+        bg_type: 'solid',
+        bg_animation_config: { density: 10000, speed: 1.5 },
+      }).success
+    ).toBe(true)
+  })
+
+  it('validates real calendar dates and enforces 366-day max span in analyticsStatsQuerySchema', () => {
+    expect(analyticsStatsQuerySchema.safeParse({ startDate: '2026-01-01', endDate: '2026-01-31' }).success).toBe(true)
+    expect(analyticsStatsQuerySchema.safeParse({ startDate: '2025-99-99', endDate: '2025-99-99' }).success).toBe(false)
+    expect(analyticsStatsQuerySchema.safeParse({ startDate: '2026-02-30', endDate: '2026-03-01' }).success).toBe(false)
+    expect(analyticsStatsQuerySchema.safeParse({ startDate: '2026-02-10', endDate: '2026-02-01' }).success).toBe(false)
+    expect(analyticsStatsQuerySchema.safeParse({ startDate: '0001-01-01', endDate: '9999-12-31' }).success).toBe(false)
   })
 })
 

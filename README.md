@@ -364,13 +364,25 @@ SQL migration files live in `/migrations/`:
 - `001_initial_schema.sql` — All tables, RLS, triggers, seed themes (idempotent with `IF NOT EXISTS`)
 - `002_add_domain_verified_and_plan.sql` — Adds `domain_verified` and `plan` columns
 
-Run via: `GET /api/migrate` (requires Supabase service role key and `exec_sql` RPC function)
+Run via CLI: `pnpm migrate` (recommended) or `POST /api/migrate` (admin-only, requires service role key and restricted `exec_sql` RPC)
 
-Or manually:
+If you use `POST /api/migrate`, lock down `exec_sql` strictly to `service_role`:
 ```sql
-CREATE OR REPLACE FUNCTION exec_sql(sql text) RETURNS void AS $$
-BEGIN EXECUTE sql; END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+CREATE OR REPLACE FUNCTION public.exec_sql(sql text)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  IF current_setting('role', true) <> 'service_role' AND current_user <> 'postgres' THEN
+    RAISE EXCEPTION 'Forbidden';
+  END IF;
+  EXECUTE sql;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.exec_sql(text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.exec_sql(text) TO service_role;
 ```
 
 ---
@@ -381,7 +393,7 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 |---|---|---|---|
 | `/api/analytics` | POST | None (anon) | Record page view or link click. Rate-limited: 100 req/min/IP, 30 req/min/profile. Detects device, referrer, geolocation, UTM params. |
 | `/api/verify-domain` | POST | Session (auth) | Verify custom domain DNS TXT record via Cloudflare DoH. Checks `branch-verification={user.id}` TXT record. |
-| `/api/migrate` | GET | Service role key | Apply pending SQL migrations. Reads `/migrations/`, tracks in `_migrations` table. |
+| `/api/migrate` | POST | Admin + Same-Origin | Apply pending SQL migrations. Reads `/migrations/`, tracks in `_migrations` table. |
 | `/api/cron/cleanup-analytics` | POST | Bearer `CRON_SECRET` | Delete analytics records older than 30 days. For Vercel Cron Jobs or similar. |
 
 ### Server Actions (implicit POST)
@@ -426,11 +438,23 @@ pnpm install
 Run the migration SQL files in Supabase SQL Editor:
 1. Copy contents of `migrations/001_initial_schema.sql` and execute
 2. Copy contents of `migrations/002_add_domain_verified_and_plan.sql` and execute
-3. Create the `exec_sql` RPC function:
+3. (Recommended) Run `pnpm migrate` with `DIRECT_URL` / `DATABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` set in `.env.local`, or if using `POST /api/migrate` create a strictly locked-down `exec_sql` RPC:
    ```sql
-   CREATE OR REPLACE FUNCTION exec_sql(sql text) RETURNS void AS $$
-   BEGIN EXECUTE sql; END;
-   $$ LANGUAGE plpgsql SECURITY DEFINER;
+   CREATE OR REPLACE FUNCTION public.exec_sql(sql text)
+   RETURNS void
+   LANGUAGE plpgsql
+   SECURITY DEFINER
+   SET search_path = public, pg_temp
+   AS $$
+   BEGIN
+     IF current_setting('role', true) <> 'service_role' AND current_user <> 'postgres' THEN
+       RAISE EXCEPTION 'Forbidden';
+     END IF;
+     EXECUTE sql;
+   END;
+   $$;
+   REVOKE ALL ON FUNCTION public.exec_sql(text) FROM PUBLIC, anon, authenticated;
+   GRANT EXECUTE ON FUNCTION public.exec_sql(text) TO service_role;
    ```
 
 ### 3. Environment Variables

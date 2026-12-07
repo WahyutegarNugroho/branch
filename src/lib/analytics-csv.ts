@@ -1,3 +1,14 @@
+/** Neutralize CSV formula prefixes (=, +, -, @, tab, CR, including after line breaks) and quote-escape values safely. */
+export function escapeCsvCell(value: string | undefined): string {
+  let raw = value ?? ''
+  // Neutralize any formula prefix at start of cell or immediately after an embedded line break
+  raw = raw.replace(/(\r?\n)([\t\r ]*[=+\-@])/g, "$1'$2")
+  if (/^[\t\r\n ]*[=+\-@]/.test(raw) || raw.startsWith('\t') || raw.startsWith('\r')) {
+    raw = `'${raw}`
+  }
+  return `"${raw.replace(/"/g, '""')}"`
+}
+
 export function exportAnalyticsToCsv(rawRecords: Array<Record<string, string>>): boolean {
   if (!rawRecords || rawRecords.length === 0) return false
 
@@ -16,24 +27,22 @@ export function exportAnalyticsToCsv(rawRecords: Array<Record<string, string>>):
     'UTM Campaign',
   ]
 
-  const escapeCsv = (value: string | undefined) => `"${(value || '').replace(/"/g, '""')}"`
-
   const csvRows = [
     headers.join(','),
     ...rawRecords.map((row) =>
       [
-        row.id,
-        row.created_at,
-        row.type,
-        escapeCsv(row.link_title),
-        escapeCsv(row.link_url),
-        row.device,
-        escapeCsv(row.referrer),
-        escapeCsv(row.country),
-        escapeCsv(row.city),
-        escapeCsv(row.utm_source),
-        escapeCsv(row.utm_medium),
-        escapeCsv(row.utm_campaign),
+        escapeCsvCell(row.id),
+        escapeCsvCell(row.created_at),
+        escapeCsvCell(row.type),
+        escapeCsvCell(row.link_title),
+        escapeCsvCell(row.link_url),
+        escapeCsvCell(row.device),
+        escapeCsvCell(row.referrer),
+        escapeCsvCell(row.country),
+        escapeCsvCell(row.city),
+        escapeCsvCell(row.utm_source),
+        escapeCsvCell(row.utm_medium),
+        escapeCsvCell(row.utm_campaign),
       ].join(',')
     ),
   ]

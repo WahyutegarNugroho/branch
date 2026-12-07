@@ -7,6 +7,7 @@ import { Pause, Play, Zap } from 'lucide-react'
 import type { Profile, Link } from '@/types'
 import { usePreviewStore } from '@/lib/preview-store'
 import { LivePreviewSocialRow, LivePreviewLinkItem } from './LivePreviewParts'
+import { getSafeCssUrl, getSafeHexColor, getSafeHttpUrl, isSafeBgColor, isSupabaseStorageUrl } from '@/lib/validations'
 
 const AuroraBackground = dynamic(() => import('@/components/backgrounds/AuroraBackground'), { ssr: false })
 const SnowfallBackground = dynamic(() => import('@/components/backgrounds/SnowfallBackground'), { ssr: false })
@@ -39,12 +40,15 @@ export const LivePreview = memo(function LivePreview({
   const bgStyle: React.CSSProperties = {}
   let bgClass = 'flex-1 w-full relative overflow-hidden flex flex-col'
 
+  const safeBgColor = isSafeBgColor(profile?.bg_color) ? profile?.bg_color : null
+  const safeBgImageUrl = getSafeCssUrl(profile?.bg_image_url)
+
   if (profile?.bg_type === 'solid') {
-    bgStyle.backgroundColor = profile.bg_color || '#09090b'
+    bgStyle.backgroundColor = safeBgColor || '#09090b'
   } else if (profile?.bg_type === 'gradient') {
-    bgStyle.background = profile.bg_color || 'linear-gradient(to bottom, #ec4899, #f97316)'
-  } else if (profile?.bg_type === 'image' && profile?.bg_image_url) {
-    bgStyle.backgroundImage = `url(${profile.bg_image_url})`
+    bgStyle.background = safeBgColor || 'linear-gradient(to bottom, #ec4899, #f97316)'
+  } else if (profile?.bg_type === 'image' && safeBgImageUrl) {
+    bgStyle.backgroundImage = `url("${safeBgImageUrl}")`
     bgStyle.backgroundSize = 'cover'
     bgStyle.backgroundPosition = 'center'
     bgStyle.backgroundRepeat = 'no-repeat'
@@ -74,8 +78,9 @@ export const LivePreview = memo(function LivePreview({
     profile?.avatar_shape === 'hexagon'
       ? 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)'
       : undefined
-  const frameColor1 = profile?.avatar_frame_config?.color1 || (profile?.avatar_frame === 'gradient-ring' ? '#ec4899' : '#22d3ee')
-  const frameColor2 = profile?.avatar_frame_config?.color2 || '#f97316'
+  const defaultFrameColor1 = profile?.avatar_frame === 'gradient-ring' ? '#ec4899' : '#22d3ee'
+  const frameColor1 = getSafeHexColor(profile?.avatar_frame_config?.color1 as string | undefined, defaultFrameColor1)
+  const frameColor2 = getSafeHexColor(profile?.avatar_frame_config?.color2 as string | undefined, '#f97316')
 
   let frameClass = ''
   const frameStyle: React.CSSProperties = { clipPath: avatarClipPath }
@@ -107,18 +112,22 @@ export const LivePreview = memo(function LivePreview({
         </div>
 
         <div className={bgClass} style={bgStyle}>
-          {profile?.bg_type === 'video' && profile?.bg_video_url && (
-            <div className="absolute inset-0 w-full h-full overflow-hidden pointer-events-none z-0">
-              <video
-                src={profile.bg_video_url}
-                autoPlay
-                muted
-                loop
-                playsInline
-                className="w-full h-full object-cover"
-              />
-            </div>
-          )}
+          {(() => {
+            const safeBgVideoUrl = getSafeHttpUrl(profile?.bg_video_url)
+            if (profile?.bg_type !== 'video' || !safeBgVideoUrl) return null
+            return (
+              <div className="absolute inset-0 w-full h-full overflow-hidden pointer-events-none z-0">
+                <video
+                  src={safeBgVideoUrl}
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            )
+          })()}
 
           {profile?.bg_animation === 'aurora' && (
             <AuroraBackground
@@ -174,11 +183,22 @@ export const LivePreview = memo(function LivePreview({
             />
           )}
 
-          {profile?.banner_url && (
-            <div className="absolute top-0 inset-x-0 h-24 w-full overflow-hidden border-b border-white/10 z-0">
-              <Image src={profile.banner_url} alt="Banner" fill className="object-cover" sizes="330px" />
-            </div>
-          )}
+          {(() => {
+            const safeBannerUrl = getSafeHttpUrl(profile?.banner_url)
+            if (!safeBannerUrl) return null
+            return (
+              <div className="absolute top-0 inset-x-0 h-24 w-full overflow-hidden border-b border-white/10 z-0">
+                <Image
+                  src={safeBannerUrl}
+                  alt="Banner"
+                  fill
+                  className="object-cover"
+                  sizes="330px"
+                  unoptimized={!isSupabaseStorageUrl(safeBannerUrl)}
+                />
+              </div>
+            )
+          })()}
 
           {(profile?.bg_overlay_opacity ?? 0) > 0 && (
             <div
@@ -217,18 +237,31 @@ export const LivePreview = memo(function LivePreview({
               } ${avatarShapeClass}`}
               style={frameStyle}
             >
-              {profile?.avatar_url ? (
-                <div className={`relative border-2 border-white/25 ${avatarSizeClass} overflow-hidden ${avatarShapeClass}`} style={{ clipPath: avatarClipPath }}>
-                  <Image src={profile.avatar_url} alt="Avatar" fill className="object-cover" sizes="112px" />
-                </div>
-              ) : (
-                <div
-                  className={`bg-zinc-800 flex items-center justify-center text-white text-3xl font-bold border-2 border-white/25 ${avatarSizeClass} ${avatarShapeClass}`}
-                  style={{ clipPath: avatarClipPath }}
-                >
-                  {profile?.username?.charAt(0).toUpperCase() || 'B'}
-                </div>
-              )}
+              {(() => {
+                const safeAvatarUrl = getSafeHttpUrl(profile?.avatar_url)
+                if (safeAvatarUrl) {
+                  return (
+                    <div className={`relative border-2 border-white/25 ${avatarSizeClass} overflow-hidden ${avatarShapeClass}`} style={{ clipPath: avatarClipPath }}>
+                      <Image
+                        src={safeAvatarUrl}
+                        alt="Avatar"
+                        fill
+                        className="object-cover"
+                        sizes="112px"
+                        unoptimized={!isSupabaseStorageUrl(safeAvatarUrl)}
+                      />
+                    </div>
+                  )
+                }
+                return (
+                  <div
+                    className={`bg-zinc-800 flex items-center justify-center text-white text-3xl font-bold border-2 border-white/25 ${avatarSizeClass} ${avatarShapeClass}`}
+                    style={{ clipPath: avatarClipPath }}
+                  >
+                    {profile?.username?.charAt(0).toUpperCase() || 'B'}
+                  </div>
+                )
+              })()}
             </div>
 
             <p style={{ color: profile?.text_color || '#ffffff' }} className="font-bold text-lg mb-1 text-center">

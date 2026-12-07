@@ -16,6 +16,7 @@ import { SocialIconsRow } from '@/components/shared/SocialIconsRow'
 import { Zap, Share2 } from 'lucide-react'
 import { useState } from 'react'
 import { SocialShareModal } from './SocialShareModal'
+import { getSafeHexColor, getSafeHttpUrl, isSupabaseStorageUrl } from '@/lib/validations'
 
 import { Profile, Link } from '@/types'
 
@@ -29,7 +30,7 @@ export function AnimatedProfile({
   bgClass?: string
   bgStyle?: React.CSSProperties 
 }) {
-  const currentTextColor = profile?.text_color || '#ffffff'
+  const currentTextColor = getSafeHexColor(profile?.text_color, '#ffffff')
   const bgStyle: React.CSSProperties = {
     backgroundSize: 'cover',
     backgroundPosition: 'center',
@@ -155,18 +156,22 @@ export function AnimatedProfile({
           style={bgStyle}
         >
           {/* Background Video loop (Muted, AutoPlay) */}
-          {profile?.bg_type === 'video' && profile?.bg_video_url && (
-            <div className="absolute inset-0 w-full h-full overflow-hidden z-0">
-              <video 
-                src={profile.bg_video_url} 
-                autoPlay 
-                muted 
-                loop 
-                playsInline 
-                className="w-full h-full object-cover"
-              />
-            </div>
-          )}
+          {(() => {
+            const safeBgVideoUrl = getSafeHttpUrl(profile?.bg_video_url)
+            if (profile?.bg_type !== 'video' || !safeBgVideoUrl) return null
+            return (
+              <div className="absolute inset-0 w-full h-full overflow-hidden z-0">
+                <video 
+                  src={safeBgVideoUrl} 
+                  autoPlay 
+                  muted 
+                  loop 
+                  playsInline 
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            )
+          })()}
 
           {/* Live Background Animations (confined to phone frame) */}
           {profile?.bg_animation === 'aurora' && <AuroraBackground config={profile?.bg_animation_config} />}
@@ -236,8 +241,9 @@ export function AnimatedProfile({
             const avatarShapeClass = profile?.avatar_shape === 'rounded' ? 'rounded-2xl' : profile?.avatar_shape === 'hexagon' ? '' : 'rounded-full'
             const avatarClipPath = profile?.avatar_shape === 'hexagon' ? 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)' : undefined
             
-            const frameColor1 = profile?.avatar_frame_config?.color1 || (profile?.avatar_frame === 'gradient-ring' ? '#ec4899' : '#22d3ee')
-            const frameColor2 = profile?.avatar_frame_config?.color2 || '#f97316'
+            const defaultFrameColor1 = profile?.avatar_frame === 'gradient-ring' ? '#ec4899' : '#22d3ee'
+            const frameColor1 = getSafeHexColor(profile?.avatar_frame_config?.color1 as string | undefined, defaultFrameColor1)
+            const frameColor2 = getSafeHexColor(profile?.avatar_frame_config?.color2 as string | undefined, '#f97316')
             
             let frameClass = ''
             const frameStyle: React.CSSProperties = { clipPath: avatarClipPath }
@@ -267,13 +273,27 @@ export function AnimatedProfile({
                 } ${profile?.banner_url ? 'mt-6 border-zinc-900 shadow-xl' : ''}`}
                 style={{ clipPath: avatarClipPath }}
               >
-            {profile.avatar_url ? (
-              <Image src={profile.avatar_url} alt={profile.full_name ?? ''} fill className="object-cover" sizes="144px" priority />
-            ) : (
-              <div className="w-full h-full bg-zinc-800 border border-white/20 flex items-center justify-center text-white text-4xl font-extrabold">
-                {profile.username.charAt(0).toUpperCase()}
-              </div>
-            )}
+            {(() => {
+              const safeAvatarUrl = getSafeHttpUrl(profile.avatar_url)
+              if (safeAvatarUrl) {
+                return (
+                  <Image
+                    src={safeAvatarUrl}
+                    alt={profile.full_name ?? ''}
+                    fill
+                    className="object-cover"
+                    sizes="144px"
+                    priority
+                    unoptimized={!isSupabaseStorageUrl(safeAvatarUrl)}
+                  />
+                )
+              }
+              return (
+                <div className="w-full h-full bg-zinc-800 border border-white/20 flex items-center justify-center text-white text-4xl font-extrabold">
+                  {profile.username.charAt(0).toUpperCase()}
+                </div>
+              )
+            })()}
               </motion.div>
             </div>
             )

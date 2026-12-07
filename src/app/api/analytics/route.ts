@@ -1,13 +1,11 @@
-﻿import { NextResponse, after } from 'next/server'
+import { NextResponse, after } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { checkRateLimit } from '@/lib/rate-limiter'
 import { analyticsPayloadSchema, ipGeoResponseSchema } from '@/lib/validations'
+import { extractValidClientIp, isPublicRoutableIp } from '@/lib/request-security'
 
 function getClientIp(request: Request): string {
-  return request.headers.get('cf-connecting-ip') ||
-    request.headers.get('x-real-ip') ||
-    request.headers.get('x-forwarded-for')?.split(',')[0].trim() ||
-    'unknown'
+  return extractValidClientIp(request.headers) ?? 'unknown'
 }
 
 export async function POST(request: Request) {
@@ -21,9 +19,9 @@ export async function POST(request: Request) {
 
     const { profile_id, link_id, referrer, utm_source, utm_medium, utm_campaign } = parsedBody.data
 
-    // L2: Rate limiting per IP
+    // Rate limiting per IP (isolated under analytics-ip namespace)
     const clientIp = getClientIp(request)
-    const ipLimit = checkRateLimit(`analytics:ip:${clientIp}`, { maxRequests: 100, windowMs: 60_000 })
+    const ipLimit = checkRateLimit(`analytics-ip:${clientIp}`, { maxRequests: 100, windowMs: 60_000 })
     if (!ipLimit.allowed) {
       return NextResponse.json(
         { error: 'Too many requests. Try again later.' },
@@ -31,19 +29,39 @@ export async function POST(request: Request) {
       )
     }
 
-    // L3: Rate limiting per profile_id (anti spam targeting profile tertentu)
-    const profileLimit = checkRateLimit(`analytics:profile:${profile_id}`, { maxRequests: 30, windowMs: 60_000 })
-    if (!profileLimit.allowed) {
+    // Partition per-profile rate limit by visitor IP so one caller cannot blind another visitor's analytics
+    const visitorProfileLimit = checkRateLimit(`analytics-vp:${profile_id}:${clientIp}`, {
+      maxRequests: 30,
+      windowMs: 60_000,
+    })
+    if (!visitorProfileLimit.allowed) {
       return NextResponse.json(
         { error: 'Too many requests for this profile.' },
-        { status: 429, headers: { 'Retry-After': String(profileLimit.retryAfter) } }
+        { status: 429, headers: { 'Retry-After': String(visitorProfileLimit.retryAfter) } }
       )
     }
 
-    // L4: Validasi profile_id benar-benar exist di database
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
-    const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-    const supabase = createClient(supabaseUrl, supabaseKey)
+    // Broad per-profile ceiling against distributed spikes
+    const profileAggLimit = checkRateLimit(`analytics-profile:${profile_id}`, {
+      maxRequests: 300,
+      windowMs: 60_000,
+    })
+    if (!profileAggLimit.allowed) {
+      return NextResponse.json(
+        { error: 'Too many requests for this profile.' },
+        { status: 429, headers: { 'Retry-After': String(profileAggLimit.retryAfter) } }
+      )
+    }
+
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+    if (!supabaseUrl || !serviceKey) {
+      return NextResponse.json({ error: 'Analytics service unavailable' }, { status: 500 })
+    }
+
+    const supabase = createClient(supabaseUrl, serviceKey, {
+      auth: { persistSession: false },
+    })
 
     const { data: existingProfile, error: profileErr } = await supabase
       .from('profiles')
@@ -55,11 +73,24 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Profile not found' }, { status: 404 })
     }
 
+    // Verify link_id belongs to the target profile_id before writing with service role
+    if (link_id) {
+      const { data: ownedLink, error: linkErr } = await supabase
+        .from('links')
+        .select('id')
+        .eq('id', link_id)
+        .eq('profile_id', profile_id)
+        .maybeSingle()
+
+      if (linkErr || !ownedLink) {
+        return NextResponse.json({ error: 'Invalid link reference' }, { status: 400 })
+      }
+    }
+
     const userAgent = request.headers.get('user-agent') || ''
     const isMobile = /mobile/i.test(userAgent)
     const device = isMobile ? 'mobile' : 'desktop'
 
-    // Insert event first (fast path) — geo enrichment happens post-response via after()
     const { data: inserted, error } = await supabase
       .from('analytics')
       .insert([{
@@ -77,17 +108,19 @@ export async function POST(request: Request) {
       .single()
 
     if (error || !inserted) {
-      console.error('Analytics insert error:', error)
-      return NextResponse.json({ error: error?.message ?? 'Insert failed' }, { status: 500 })
+      console.error('Analytics insert error:', error?.message)
+      return NextResponse.json({ error: 'Failed to record analytics event' }, { status: 500 })
     }
 
     const insertedId = inserted.id as string
-    const isLocalIp = !clientIp || clientIp === '127.0.0.1' || clientIp === '::1' || clientIp.startsWith('localhost') || clientIp.startsWith('192.168.') || clientIp.startsWith('10.') || clientIp.startsWith('172.')
 
-    if (!isLocalIp) {
+    if (isPublicRoutableIp(clientIp)) {
       after(async () => {
         try {
-          const res = await fetch(`https://ip-api.com/json/${clientIp}?fields=status,country,city`, { signal: AbortSignal.timeout(2000) })
+          const res = await fetch(
+            `https://ip-api.com/json/${encodeURIComponent(clientIp)}?fields=status,country,city`,
+            { signal: AbortSignal.timeout(2000) }
+          )
           const rawGeo = await res.json()
           const parsedGeo = ipGeoResponseSchema.safeParse(rawGeo)
           if (parsedGeo.success && parsedGeo.data.status === 'success') {

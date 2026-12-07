@@ -17,9 +17,11 @@ export default function MatrixBackground({
   const prefersReducedMotion = usePrefersReducedMotion()
   const isStatic = paused || (!ignoreReducedMotion && prefersReducedMotion)
 
-  const matrixColor = config?.color || '#0F0'
-  const fontSize = typeof config?.fontSize === 'number' ? config.fontSize : 14
-  const speed = typeof config?.speed === 'number' ? config.speed : 1
+  const matrixColor = typeof config?.color === 'string' && /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(config.color) ? config.color : '#0F0'
+  const rawFontSize = typeof config?.fontSize === 'number' && Number.isFinite(config.fontSize) ? config.fontSize : 14
+  const fontSize = Math.min(64, Math.max(8, rawFontSize))
+  const rawSpeed = typeof config?.speed === 'number' && Number.isFinite(config.speed) ? config.speed : 1
+  const speed = Math.min(10, Math.max(0.1, rawSpeed))
 
   useEffect(() => {
     const canvas = canvasRef.current

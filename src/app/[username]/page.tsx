@@ -5,6 +5,14 @@ import Script from 'next/script'
 import { getCachedProfileByUsername } from '@/lib/data-loaders'
 import { Link as LinkType } from '@/types'
 import { profileFontVariables } from '@/lib/fonts'
+import {
+  getSafeCssUrl,
+  getSafeHttpUrl,
+  isSafeBgColor,
+  isValidGaMeasurementId,
+  isValidMetaPixelId,
+  isValidTiktokPixelId,
+} from '@/lib/validations'
 
 // Force dynamic rendering to ensure real-time updates and bypass caching
 export const dynamic = 'force-dynamic'
@@ -22,6 +30,7 @@ export async function generateMetadata({ params }: { params: Promise<{ username:
   const name = profile.full_name || `@${profile.username}`
   const seoTitle = profile.seo_title || name
   const seoDescription = profile.seo_description || profile.bio || `Connect with ${name} on Branch. View their curated links, media, and social networks.`
+  const safeOgImage = getSafeHttpUrl(profile.avatar_url)
 
   return {
     title: seoTitle,
@@ -31,13 +40,13 @@ export async function generateMetadata({ params }: { params: Promise<{ username:
       description: seoDescription,
       type: "profile",
       username: profile.username,
-      images: profile.avatar_url ? [{ url: profile.avatar_url, alt: name }] : []
+      images: safeOgImage ? [{ url: safeOgImage, alt: name }] : []
     },
     twitter: {
       card: 'summary',
       title: `${seoTitle} | Branch`,
       description: seoDescription,
-      images: profile.avatar_url ? [profile.avatar_url] : []
+      images: safeOgImage ? [safeOgImage] : []
     }
   }
 }
@@ -57,19 +66,24 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
   const bgStyle: React.CSSProperties = {}
   let bgClass = "min-h-screen w-full relative flex flex-col items-center py-16 px-4 overflow-hidden"
 
+  const safeBgColor = isSafeBgColor(profile.bg_color) ? profile.bg_color : null
+
   if (profile.bg_type === 'solid') {
-    bgStyle.backgroundColor = profile.bg_color || '#09090b' // Default to zinc-950
+    bgStyle.backgroundColor = safeBgColor || '#09090b' // Default to zinc-950
   } else if (profile.bg_type === 'gradient') {
-    bgStyle.background = profile.bg_color || 'linear-gradient(to bottom, #ec4899, #f97316)'
+    bgStyle.background = safeBgColor || 'linear-gradient(to bottom, #ec4899, #f97316)'
   } else if (profile.bg_type === 'image' && profile.bg_image_url) {
-    bgStyle.backgroundImage = `url(${profile.bg_image_url})`
-    bgStyle.backgroundSize = 'cover'
-    bgStyle.backgroundPosition = 'center'
-    bgStyle.backgroundRepeat = 'no-repeat'
-    if (profile.bg_color) {
-      bgStyle.backgroundColor = profile.bg_color
+    const safeBgImage = getSafeCssUrl(profile.bg_image_url)
+    if (safeBgImage) {
+      bgStyle.backgroundImage = `url("${safeBgImage}")`
+      bgStyle.backgroundSize = 'cover'
+      bgStyle.backgroundPosition = 'center'
+      bgStyle.backgroundRepeat = 'no-repeat'
+      bgClass += " bg-cover bg-center bg-no-repeat"
     }
-    bgClass += " bg-cover bg-center bg-no-repeat"
+    if (safeBgColor) {
+      bgStyle.backgroundColor = safeBgColor
+    }
   } else if (profile.bg_type === 'video') {
     bgStyle.backgroundColor = '#09090b'
   } else {
@@ -92,13 +106,41 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
     return true
   })
 
+  const safeGaId = isValidGaMeasurementId(profile.ga_measurement_id)
+    ? profile.ga_measurement_id.trim()
+    : null
+  const safeMetaPixelId = isValidMetaPixelId(profile.meta_pixel_id)
+    ? profile.meta_pixel_id.trim()
+    : null
+  const safeTiktokPixelId = isValidTiktokPixelId(profile.tiktok_pixel_id)
+    ? profile.tiktok_pixel_id.trim()
+    : null
+
+  // Strip raw nested links (scheduled/expired) and internal columns before passing props to Client Component
+  const publicProfile = {
+    ...profile,
+    role: 'user' as const,
+  }
+  const strippedKeys = [
+    'links',
+    'plan',
+    'custom_domain',
+    'domain_verified',
+    'meta_pixel_id',
+    'tiktok_pixel_id',
+    'ga_measurement_id',
+  ]
+  for (const key of strippedKeys) {
+    delete (publicProfile as Record<string, unknown>)[key]
+  }
+
   return (
     <>
       {/* 1. Google Analytics Integration */}
-      {profile.ga_measurement_id && (
+      {safeGaId && (
         <>
           <Script
-            src={`https://www.googletagmanager.com/gtag/js?id=${profile.ga_measurement_id}`}
+            src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(safeGaId)}`}
             strategy="afterInteractive"
           />
           <Script id="google-analytics" strategy="afterInteractive">
@@ -106,14 +148,14 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
               window.dataLayer = window.dataLayer || [];
               function gtag(){dataLayer.push(arguments);}
               gtag('js', new Date());
-              gtag('config', '${profile.ga_measurement_id}');
+              gtag('config', ${JSON.stringify(safeGaId)});
             `}
           </Script>
         </>
       )}
 
       {/* 2. Facebook Meta Pixel Integration */}
-      {profile.meta_pixel_id && (
+      {safeMetaPixelId && (
         <Script id="facebook-pixel" strategy="afterInteractive">
           {`
             !function(f,b,e,v,n,t,s)
@@ -124,19 +166,19 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
             t.src=v;s=b.getElementsByTagName(e)[0];
             s.parentNode.insertBefore(t,s)}(window, document,'script',
             'https://connect.facebook.net/en_US/fbevents.js');
-            fbq('init', '${profile.meta_pixel_id}');
+            fbq('init', ${JSON.stringify(safeMetaPixelId)});
             fbq('track', 'PageView');
           `}
         </Script>
       )}
 
       {/* 3. TikTok Pixel Integration */}
-      {profile.tiktok_pixel_id && (
+      {safeTiktokPixelId && (
         <Script id="tiktok-pixel" strategy="afterInteractive">
           {`
             !function (w, d, t) {
               w.TiktokSdkObject=t;var tt=w[t]=w[t]||[];tt.methods=["page","track","identify","instances","debug","on","off","once","ready","alias","group","enableCookie","disableCookie"],tt.setAndDefer=function(t,e){t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}};for(var i=0;i<tt.methods.length;i++)tt.setAndDefer(tt,tt.methods[i]);tt.instance=function(t){for(var e=tt._i[t]||[],n=0;n<tt.methods.length;n++)tt.setAndDefer(e,tt.methods[n]);return e},tt.load=function(e,n){var i="https://analytics.tiktok.com/i18n/pixel/events.js";tt._i=tt._i||{},tt._i[e]=[],tt._i[e]._u=i,tt._t=tt._t||{},tt._t[e]=+new Date,tt._o=tt._o||{},tt._o[e]=n||{};var o=document.createElement("script");o.type="text/javascript",o.async=!0,o.src=i;var a=document.getElementsByTagName("script")[0];a.parentNode.insertBefore(o,a)};
-              tt.load('${profile.tiktok_pixel_id}');
+              tt.load(${JSON.stringify(safeTiktokPixelId)});
               tt.page();
             }(window, document, 'ttq');
           `}
@@ -145,7 +187,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
 
       <div className={profileFontVariables}>
         <AnimatedProfile 
-          profile={profile} 
+          profile={publicProfile} 
           links={visibleLinks} 
           bgClass={bgClass} 
           bgStyle={bgStyle} 

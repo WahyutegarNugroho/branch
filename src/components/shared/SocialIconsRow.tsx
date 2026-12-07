@@ -1,6 +1,7 @@
 'use client'
 
 import { motion } from 'framer-motion'
+import { getSafeHexColor, getSafeHref } from '@/lib/validations'
 import { 
   FaInstagram, FaYoutube, FaGithub, FaLinkedin, FaWhatsapp, FaTiktok, FaEnvelope 
 } from 'react-icons/fa'
@@ -43,6 +44,7 @@ interface SocialIconsRowProps {
 
 export function SocialIconsRow({ socialLinks, socialStyle, placement, align, textColor }: SocialIconsRowProps) {
   const isBottom = placement === 'bottom'
+  const safeTextColor = getSafeHexColor(textColor, '#ffffff')
 
   return (
     <motion.div 
@@ -52,16 +54,22 @@ export function SocialIconsRow({ socialLinks, socialStyle, placement, align, tex
       } ${isBottom ? 'mt-8 mb-4' : 'mb-8'}`}
     >
       {Object.keys(socialLinks).map((key) => {
-        const url = socialLinks[key]
-        if (!url) return null
+        const rawUrl = socialLinks[key]
+        if (typeof rawUrl !== 'string' || !rawUrl.trim()) return null
+        const url = rawUrl.trim()
         const IconComponent = socialsIconMap[key]
         if (!IconComponent) return null
+        const normalizedUrl =
+          url.startsWith('http') || url.startsWith('mailto:') || url.startsWith('tel:')
+            ? getSafeHref(url)
+            : getSafeHref(`https://${url}`)
+        if (normalizedUrl === '#') return null
 
         return (
           <motion.a
             key={key}
             variants={socialIconVariants}
-            href={url.startsWith('http') || url.startsWith('mailto:') || url.startsWith('tel:') ? url : `https://${url}`}
+            href={normalizedUrl}
             target="_blank"
             rel="noopener noreferrer"
             {...(isBottom ? { whileHover: { scale: 1.15, rotate: 5 }, whileTap: { scale: 0.9 } } : {})}
@@ -78,7 +86,7 @@ export function SocialIconsRow({ socialLinks, socialStyle, placement, align, tex
                     ? 'bg-transparent border-0 text-white shadow-none'
                     : 'rounded-full bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 text-white'
             }`}
-            style={{ color: textColor, borderColor: isBottom ? undefined : `${textColor}33` }}
+            style={{ color: safeTextColor, borderColor: isBottom ? undefined : `${safeTextColor}33` }}
           >
             <IconComponent size={isBottom ? 22 : 20} />
           </motion.a>

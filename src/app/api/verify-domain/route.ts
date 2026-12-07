@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server'
+import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { createClient } from '@/utils/supabase/server'
+import { checkRateLimit } from '@/lib/rate-limiter'
 import { verifyDomainPayloadSchema, cloudflareDnsResponseSchema } from '@/lib/validations'
 
 export async function POST(request: Request) {
@@ -10,6 +12,14 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
+    const limit = checkRateLimit(`verify-domain:${user.id}`, {
+      maxRequests: 15,
+      windowMs: 60_000,
+    })
+    if (!limit.allowed) {
+      return NextResponse.json({ error: 'Too many verification attempts. Please wait a minute.' }, { status: 429 })
+    }
+
     const rawBody = await request.json()
     const parsedBody = verifyDomainPayloadSchema.safeParse(rawBody)
     if (!parsedBody.success) {
@@ -18,10 +28,35 @@ export async function POST(request: Request) {
 
     const { domain } = parsedBody.data
 
+    let appHost: string | null = null
+    try {
+      if (process.env.NEXT_PUBLIC_SITE_URL) {
+        appHost = new URL(process.env.NEXT_PUBLIC_SITE_URL).hostname.toLowerCase()
+      }
+    } catch {
+      appHost = null
+    }
+    if (appHost && domain === appHost) {
+      return NextResponse.json({ error: 'This domain is reserved by the platform.' }, { status: 400 })
+    }
+
+    const { data: alreadyVerified } = await supabase
+      .from('profiles')
+      .select('id')
+      .eq('custom_domain', domain)
+      .eq('domain_verified', true)
+      .neq('id', user.id)
+      .maybeSingle()
+
+    if (alreadyVerified) {
+      return NextResponse.json({ error: 'This domain is already verified by another account.' }, { status: 409 })
+    }
+
     // Check TXT record via DNS-over-HTTPS (Cloudflare)
     const dohUrl = `https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(domain)}&type=TXT`
     const dnsResponse = await fetch(dohUrl, {
       headers: { Accept: 'application/dns-json' },
+      signal: AbortSignal.timeout(5000),
     })
 
     if (!dnsResponse.ok) {
@@ -50,8 +85,18 @@ export async function POST(request: Request) {
       }
     }
 
-    // Update domain_verified status in database
-    const { error: updateError } = await supabase
+    // Fail closed when SUPABASE_SERVICE_ROLE_KEY is missing so DB trigger restrictions are never bypassed
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+    if (!supabaseUrl || !serviceKey) {
+      return NextResponse.json({ error: 'Domain verification service unavailable' }, { status: 500 })
+    }
+
+    const adminClient = createAdminClient(supabaseUrl, serviceKey, {
+      auth: { persistSession: false },
+    })
+
+    const { error: updateError } = await adminClient
       .from('profiles')
       .update({
         custom_domain: domain,
@@ -61,7 +106,8 @@ export async function POST(request: Request) {
       .eq('id', user.id)
 
     if (updateError) {
-      return NextResponse.json({ error: updateError.message }, { status: 500 })
+      console.error('Domain verification DB update error:', updateError.message)
+      return NextResponse.json({ error: 'Failed to update domain verification status' }, { status: 500 })
     }
 
     return NextResponse.json({

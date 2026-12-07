@@ -1,7 +1,20 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { isValidCustomDomain } from '@/lib/validations'
 
-const RESERVED_PATHS = ['/_next', '/api', '/login', '/register', '/dashboard', '/favicon.ico']
+const RESERVED_PATHS = [
+  '/_next',
+  '/api',
+  '/auth',
+  '/login',
+  '/register',
+  '/forgot-password',
+  '/reset-password',
+  '/privacy',
+  '/terms',
+  '/dashboard',
+  '/favicon.ico',
+]
 
 function isReservedPath(pathname: string): boolean {
   return RESERVED_PATHS.some(p => pathname === p || pathname.startsWith(p + '/'))
@@ -38,17 +51,20 @@ export async function updateSession(request: NextRequest) {
   const pathname = request.nextUrl.pathname
 
   if (!isReservedPath(pathname) && host && !host.startsWith('localhost') && !host.startsWith('127.0.0.1')) {
-    const hostWithoutPort = host.split(':')[0]
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('username')
-      .eq('custom_domain', hostWithoutPort)
-      .maybeSingle()
+    const hostWithoutPort = host.split(':')[0].toLowerCase().trim()
+    if (isValidCustomDomain(hostWithoutPort)) {
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('username')
+        .ilike('custom_domain', hostWithoutPort)
+        .eq('domain_verified', true)
+        .maybeSingle()
 
-    if (profile?.username) {
-      const url = request.nextUrl.clone()
-      url.pathname = pathname === '/' ? `/${profile.username}` : `/${profile.username}${pathname}`
-      return NextResponse.rewrite(url)
+      if (profile?.username) {
+        const url = request.nextUrl.clone()
+        url.pathname = pathname === '/' ? `/${profile.username}` : `/${profile.username}${pathname}`
+        return NextResponse.rewrite(url)
+      }
     }
   }
 

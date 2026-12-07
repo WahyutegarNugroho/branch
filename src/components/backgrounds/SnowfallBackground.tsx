@@ -17,9 +17,11 @@ export default function SnowfallBackground({
   const prefersReducedMotion = usePrefersReducedMotion()
   const isStatic = paused || (!ignoreReducedMotion && prefersReducedMotion)
 
-  const flakeCount = typeof config?.flakeCount === 'number' ? config.flakeCount : 100
-  const speed = typeof config?.speed === 'number' ? config.speed : 1
-  const wind = config?.wind || 'right'
+  const rawFlakes = typeof config?.flakeCount === 'number' && Number.isFinite(config.flakeCount) ? Math.floor(config.flakeCount) : 100
+  const flakeCount = Math.min(500, Math.max(1, rawFlakes))
+  const rawSpeed = typeof config?.speed === 'number' && Number.isFinite(config.speed) ? config.speed : 1
+  const speed = Math.min(10, Math.max(0.1, rawSpeed))
+  const wind = config?.wind === 'left' || config?.wind === 'none' ? config.wind : 'right'
 
   useEffect(() => {
     const canvas = canvasRef.current

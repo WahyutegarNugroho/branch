@@ -17,9 +17,12 @@ export default function ParticlesBackground({
   const prefersReducedMotion = usePrefersReducedMotion()
   const isStatic = paused || (!ignoreReducedMotion && prefersReducedMotion)
 
-  const density = typeof config?.density === 'number' ? config.density : 10000
-  const linkDistance = typeof config?.linkDistance === 'number' ? config.linkDistance : 120
-  const speed = typeof config?.speed === 'number' ? config.speed : 1
+  const rawDensity = typeof config?.density === 'number' && Number.isFinite(config.density) ? config.density : 10000
+  const density = Math.min(50_000, Math.max(2000, rawDensity))
+  const rawLinkDistance = typeof config?.linkDistance === 'number' && Number.isFinite(config.linkDistance) ? config.linkDistance : 120
+  const linkDistance = Math.min(400, Math.max(20, rawLinkDistance))
+  const rawSpeed = typeof config?.speed === 'number' && Number.isFinite(config.speed) ? config.speed : 1
+  const speed = Math.min(10, Math.max(0.1, rawSpeed))
 
   useEffect(() => {
     const canvas = canvasRef.current

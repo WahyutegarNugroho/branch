@@ -104,4 +104,13 @@ describe('parseEmbedUrl', () => {
   it('returns null for empty string', () => {
     expect(parseEmbedUrl('')).toBeNull()
   })
+
+  it('rejects host-spoofed or path-traversal embed URLs', () => {
+    expect(parseEmbedUrl('https://evil.com/youtube.com/embed/dQw4w9WgXcQ')).toBeNull()
+    expect(parseEmbedUrl('https://evil.com/open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT')).toBeNull()
+    expect(parseEmbedUrl('https://evil.com/tiktok.com/@user/video/1234567890')).toBeNull()
+    expect(parseEmbedUrl('https://evil.com/soundcloud.com/user/track')).toBeNull()
+    expect(parseEmbedUrl('https://www.youtube.com/embed/../../secret')).toBeNull()
+    expect(parseEmbedUrl('javascript:youtube.com/watch?v=dQw4w9WgXcQ')).toBeNull()
+  })
 })

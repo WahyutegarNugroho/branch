@@ -18,6 +18,7 @@ export function LinkEmbed({ url }: LinkEmbedProps) {
         src={embedInfo.embedUrl}
         title={`${embedInfo.type} embed player`}
         frameBorder="0"
+        sandbox="allow-scripts allow-same-origin allow-popups allow-presentation"
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
         allowFullScreen
         className="w-full block"

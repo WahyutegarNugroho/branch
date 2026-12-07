@@ -12,6 +12,8 @@ import { CardContent, CardFooter } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 
 export default function ResetPasswordPage() {
+  const [currentPassword, setCurrentPassword] = useState('')
+  const [needsCurrentPassword, setNeedsCurrentPassword] = useState(false)
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -33,6 +35,9 @@ export default function ResetPasswordPage() {
       const formData = new FormData(e.currentTarget)
       const result = await resetPassword(formData)
       if (result?.error) {
+        if (result.error.toLowerCase().includes('current password')) {
+          setNeedsCurrentPassword(true)
+        }
         setError(result.error)
         setLoading(false)
       }
@@ -62,6 +67,25 @@ export default function ResetPasswordPage() {
               <AlertCircle className="h-4 w-4 text-red-400 shrink-0" aria-hidden="true" />
               <AlertDescription className="text-xs font-medium text-red-200">{error}</AlertDescription>
             </Alert>
+          )}
+
+          {needsCurrentPassword && (
+            <div className="space-y-1.5">
+              <Label htmlFor="currentPassword" className="text-zinc-200 text-sm font-medium">
+                Current password
+              </Label>
+              <PasswordInput
+                id="currentPassword"
+                name="currentPassword"
+                autoComplete="current-password"
+                placeholder="Enter your current password"
+                required
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                showPassword={showPassword}
+                onToggleShow={() => setShowPassword((prev) => !prev)}
+              />
+            </div>
           )}
 
           <div className="space-y-1.5">

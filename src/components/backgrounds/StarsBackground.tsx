@@ -17,8 +17,10 @@ export default function StarsBackground({
   const prefersReducedMotion = usePrefersReducedMotion()
   const isStatic = paused || (!ignoreReducedMotion && prefersReducedMotion)
 
-  const numStars = typeof config?.starCount === 'number' ? config.starCount : 200
-  const speed = typeof config?.speed === 'number' ? config.speed : 1
+  const rawStars = typeof config?.starCount === 'number' && Number.isFinite(config.starCount) ? Math.floor(config.starCount) : 200
+  const numStars = Math.min(1000, Math.max(1, rawStars))
+  const rawSpeed = typeof config?.speed === 'number' && Number.isFinite(config.speed) ? config.speed : 1
+  const speed = Math.min(10, Math.max(0.1, rawSpeed))
 
   useEffect(() => {
     const canvas = canvasRef.current

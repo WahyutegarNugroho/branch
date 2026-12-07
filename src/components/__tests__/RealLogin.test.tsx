@@ -1,10 +1,22 @@
 import { describe, it, expect, vi } from 'vitest'
 
+const mockSignInWithPassword = vi.fn(async () => ({
+  error: { message: 'Invalid login credentials' },
+}))
+
 vi.mock('@/lib/env', () => ({
   env: {
-    NEXT_PUBLIC_SUPABASE_URL: 'https://gbrwieaddzkpzfpjcxcz.supabase.co',
-    NEXT_PUBLIC_SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdicndpZWFkZHprcHpmcGpjeGN6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg5NzA0MTcsImV4cCI6MjA5NDU0NjQxN30.7u_5fm6QaS-sXXtep6jyuD1JCwp6M4jXw3kGYznphZA',
+    NEXT_PUBLIC_SUPABASE_URL: 'https://dummy.supabase.invalid',
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: 'dummy-anon-key-not-secret',
   },
+}))
+
+vi.mock('@/utils/supabase/server', () => ({
+  createClient: vi.fn(async () => ({
+    auth: {
+      signInWithPassword: mockSignInWithPassword,
+    },
+  })),
 }))
 
 import { login } from '@/app/auth/actions'
@@ -25,7 +37,7 @@ vi.mock('next/navigation', () => ({
   redirect: vi.fn(),
 }))
 
-describe('Real login action', () => {
+describe('Login action validation and error handling', () => {
   it('handles invalid email gracefully', async () => {
     const fd = new FormData()
     fd.append('email', 'not-an-email')
@@ -44,13 +56,13 @@ describe('Real login action', () => {
     expect(res).toEqual({ error: 'Password must be at least 6 characters' })
   })
 
-  it('handles bad credentials against Supabase gracefully', async () => {
+  it('handles bad credentials from Supabase Auth cleanly', async () => {
     const fd = new FormData()
     fd.append('email', 'nonexistent_user_999@example.com')
     fd.append('password', 'wrongpassword123')
 
     const res = await login(fd)
-    console.log('Login result for nonexistent user:', res)
-    expect(res?.error).toBeDefined()
+    expect(res).toEqual({ error: 'Invalid login credentials' })
+    expect(mockSignInWithPassword).toHaveBeenCalledTimes(1)
   })
 })

@@ -17,8 +17,10 @@ export default function ConfettiBackground({
   const prefersReducedMotion = usePrefersReducedMotion()
   const isStatic = paused || (!ignoreReducedMotion && prefersReducedMotion)
 
-  const confettiCount = typeof config?.confettiCount === 'number' ? config.confettiCount : 150
-  const speed = typeof config?.speed === 'number' ? config.speed : 1
+  const rawConfetti = typeof config?.confettiCount === 'number' && Number.isFinite(config.confettiCount) ? Math.floor(config.confettiCount) : 150
+  const confettiCount = Math.min(500, Math.max(1, rawConfetti))
+  const rawSpeed = typeof config?.speed === 'number' && Number.isFinite(config.speed) ? config.speed : 1
+  const speed = Math.min(10, Math.max(0.1, rawSpeed))
 
   useEffect(() => {
     const canvas = canvasRef.current

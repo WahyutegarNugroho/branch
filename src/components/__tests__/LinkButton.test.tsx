@@ -237,4 +237,21 @@ describe('LinkButton', () => {
       expect(anchor?.className).toContain('border-0')
     }
   )
+
+  it('sanitizes unsafe javascript: link URLs and thumbnail URLs at render time', () => {
+    render(
+      <LinkButton
+        link={{
+          ...baseLink,
+          url: 'javascript:alert(document.cookie)',
+          thumbnail_url: 'javascript:alert(1)',
+        }}
+        profileId="profile-1"
+        profile={baseProfile}
+      />
+    )
+    const anchor = document.querySelector('a')
+    expect(anchor?.getAttribute('href')).toBe('#')
+    expect(document.querySelector('img')).toBeNull()
+  })
 })

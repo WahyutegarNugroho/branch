@@ -26,6 +26,12 @@ if (!parsed.success) {
   }
 }
 
+if (typeof window === 'undefined' && process.env.NODE_ENV === 'production' && !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+  console.warn(
+    '[BRANCH:ENV] SUPABASE_SERVICE_ROLE_KEY is not configured. Privileged server routes (/api/verify-domain, /api/analytics, /api/cron/cleanup-analytics, /api/keep-alive, /api/migrate) require it.'
+  )
+}
+
 export const env = parsed.data ?? {
   NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL || '',
   NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '',
